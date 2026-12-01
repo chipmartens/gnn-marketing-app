@@ -582,3 +582,29 @@ a.cchip .cty{color:color-mix(in srgb,var(--c) 85%,var(--text-1));font-weight:var
 .wkc{grid-template-columns:104px minmax(0,1fr) 190px 140px}
 .wkc .wkm{justify-content:flex-start}
 #wk>.note,#wk>.hint{max-width:1120px;margin-left:auto;margin-right:auto}
+
+/* ---------- 2027 Master at a glance */
+.gwrap{max-width:1200px;margin:0 auto;padding:24px 28px 64px}
+.glegend{display:flex;gap:14px;align-items:center;font-size:var(--fs-mini);color:var(--text-3)}
+.glegend span{display:flex;align-items:center;gap:6px}
+.glegend i.gc{display:inline-block;width:14px;height:14px;min-height:0;padding:0;border-radius:3px}
+.gscroll{overflow-x:auto}
+.gtab{width:100%;border-collapse:separate;border-spacing:3px;font-size:var(--fs-small)}
+.gtab th{font-weight:var(--w-medium);color:var(--text-3);font-size:var(--fs-mini);text-align:center;padding:4px 2px}
+.gtab .gcamp th{color:var(--text-2);font-weight:400;white-space:normal;line-height:1.25;vertical-align:bottom;border-bottom:2px solid var(--line)}
+.gtab th.gl{text-align:left;min-width:190px;padding-right:12px}
+.gtab tbody th.gl{display:table-cell}
+.gtab tbody th.gl b{display:block;color:var(--text-1);font-size:var(--fs-small);font-weight:var(--w-medium)}
+.gtab tbody th.gl span{color:var(--text-3);font-size:var(--fs-mini);font-weight:400}
+.gtab td{padding:0}
+.gc{display:flex;align-items:center;justify-content:center;width:100%;min-height:38px;border-radius:var(--r);font-size:var(--fs-mini);font-variant-numeric:tabular-nums;white-space:nowrap}
+.gc.m0{background:var(--surface);box-shadow:inset 0 0 0 1px var(--line);color:var(--text-3)}
+.gc.m1{background:#e4f1e5;color:#1f4d24;box-shadow:inset 0 0 0 1px #c3dec6}
+.gc.m2{background:#2f6b2f;color:#fff;font-weight:var(--w-medium)}
+.gc.gx{background:repeating-linear-gradient(45deg,transparent 0 5px,var(--hover) 5px 10px);color:var(--text-4);box-shadow:inset 0 0 0 1px var(--line-2)}
+button.gc:hover{box-shadow:inset 0 0 0 2px var(--accent)}
+:root[data-theme="dark"] .gc.m1{background:#1f3a24;color:#cfe6c9;box-shadow:inset 0 0 0 1px #33553a}
+:root[data-theme="dark"] .gc.m2{background:#3f8a46;color:#fff}
+.gtab td.gt{text-align:right;color:var(--text-3);font-size:var(--fs-mini);white-space:nowrap;padding-left:8px}
+.gtab td.gt b{color:var(--text-1)}
+@media (max-width:760px){.gwrap{padding:16px}.glegend{display:none}}
