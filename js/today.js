@@ -44,7 +44,7 @@ VIEWS.week = (v, start) => {
         ${mine.map((it) => { const c = CH[TYPES[ctype(it)][1]].c; return `<a class="wkc" title="${esc(it.what)}" href="#/item/${it.id}" draggable="true" data-id="${it.id}" style="--c:${c}">
           <span class="wkt">${TSHORT[ctype(it)]}</span><span class="wktt">${esc(cleanWhat(it))}</span>
           <span class="wkv">${esc(vendLine(it))}</span>
-          <span class="wkm">${stTag(it.status)}${needsAnswer(it) && !it.answered ? '<span class="st s-review">Needs your answer</span>' : ''}</span></a>`; }).join('') || '<p class="wkempty">Nothing planned</p>'}</section>`; }).join('')}</div>
+          <span class="wkm">${needsAnswer(it) && !it.answered && it.status !== 'Live' ? '<span class="st s-review">Needs your answer</span>' : stTag(it.status)}</span></a>`; }).join('') || '<p class="wkempty">Nothing planned</p>'}</section>`; }).join('')}</div>
       <p class="hint pad">Drag a card to another day to move it, or open it to change the date, tweak it or approve it.</p></div>`;
   const el = $('#wk', v);
   dnd(el, '.wkc', '.wkcol', (id, day) => moveItem(S.items.find((i) => i.id === id), day.dataset.day));
