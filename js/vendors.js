@@ -18,8 +18,10 @@ VIEWS.vendors = (v, tab = 'list', sub) => {
   v.innerHTML = vh('Vendors', '<button class="btn" id="addV">' + ico('plus') + 'Add vendor</button>', tabsHtml([['#/vendors', 'Partners', 'vend'], ['#/vendors/master', '2027 Master', 'grid']], '#/vendors'))
     + `<div class="kpis"><div><b>${signed.length}</b><span>signed for 2027</span></div><div><b>${money(value)}</b><span>signed partner plans${S.vendors.some((x) => x.signed && !x.price) ? ', plus amounts to confirm' : ''}</span></div>
        <div><b>${rows.length - signed.length}</b><span>in the plan, not signed yet</span></div></div>
-    <div class="scroll"><div class="gh"><b>Signed</b><span class="c">${signed.length}</span></div>${signed.map(vrow).join('')}
-      <div class="gh"><b>In the plan, not signed yet</b><span class="c">${rows.length - signed.length}</span><span class="muted ghn">Names in the calendar are placeholders until each brand signs</span></div>${rows.filter((x) => !x.signed).map(vrow).join('')}</div>`;
+    <div class="scroll"><div class="vtab" role="table" aria-label="Vendors">
+      <div class="vth" role="row"><span role="columnheader">Vendor</span><span role="columnheader">Status</span><span role="columnheader" class="r">2027 plan</span><span role="columnheader" class="r">Q1 pieces</span><span role="columnheader" class="r">Master spots</span><span role="columnheader">Statement goes to</span><span role="columnheader">Drive</span></div>
+      <div class="gh"><b>Signed</b><span class="c">${signed.length}</span></div>${signed.map(vrow).join('')}
+      <div class="gh"><b>Placeholders</b><span class="c">${rows.length - signed.length}</span><span class="muted ghn">In the plan, not signed yet</span></div>${rows.filter((x) => !x.signed).map(vrow).join('')}</div></div>`;
   $('#addV', v).onclick = () => {
     const m = modal(`<div class="mh">Add a vendor<div class="grow"></div><button class="ib" data-close aria-label="Close">${ico('x')}</button></div>
       <div class="mb">${field('Company name', '<input id="vn" autocomplete="organization">')}</div>
@@ -32,9 +34,15 @@ VIEWS.vendors = (v, tab = 'list', sub) => {
   };
 };
 function vrow(x) {
-  const q1 = itemsFor(x.name).length, sp = spotsFor(x.name).length;
-  return `<a class="row" href="#/vendor/${slug(x.name)}"><span class="vav">${initials(x.name)}</span><span class="ttl">${esc(x.name)}</span>
-    <span class="meta">${tierTag(x)}<span>${q1} Q1 piece${q1 === 1 ? '' : 's'}</span><span>${sp} spot${sp === 1 ? '' : 's'} on the Master</span>${x.contacts.length ? '' : '<span class="muted">No contact yet</span>'}${x.price ? `<span class="num">${money(x.price)}</span>` : `<span class="num muted">${x.signed ? 'Amount to confirm' : 'No plan yet'}</span>`}</span></a>`;
+  const q1 = itemsFor(x.name).length, sp = spotsFor(x.name).length, to = billTo(x), f = driveFolder(x.name);
+  return `<a class="vtr${x.signed ? '' : ' ph'}" role="row" href="#/vendor/${slug(x.name)}">
+    <span class="vn" role="cell"><span class="vav">${initials(x.name)}</span><b>${esc(x.name)}</b></span>
+    <span role="cell">${x.signed ? `<span class="st s-ok">Tier ${esc(x.tier)}</span>` : '<span class="st s-draft">Placeholder</span>'}</span>
+    <span role="cell" class="r">${x.price ? money(x.price) : `<span class="muted">${x.signed ? 'To confirm' : 'Not signed'}</span>`}</span>
+    <span role="cell" class="r${q1 ? '' : ' muted'}">${q1}</span>
+    <span role="cell" class="r${sp ? '' : ' muted'}">${sp}</span>
+    <span role="cell">${to ? esc(to.name || to.email) : x.signed ? '<span class="warnt">Add a contact</span>' : '<span class="muted">None yet</span>'}</span>
+    <span role="cell">${f ? `${ico('folder')}<span class="sr">Has a folder</span>` : '<span class="muted">None</span>'}</span></a>`;
 }
 
 // ---------- 2027 Master

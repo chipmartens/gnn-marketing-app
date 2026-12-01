@@ -440,3 +440,20 @@ a.row{color:inherit}
 @media (max-width:760px){.mmonth{padding:16px}.mpro{grid-template-columns:1fr;gap:8px}}
 .mmonth .mslot.mcell{width:auto;height:auto;min-height:32px;display:inline-flex;text-align:left;padding:0 12px}
 .mmonth .mslot.mcell:not(.has){border:1px dashed var(--line);background:none}
+
+/* ---------- Partners list: aligned columns */
+.vtab{--vcols:minmax(200px,1.6fr) 110px 100px 80px 96px minmax(140px,1fr) 56px;padding-bottom:48px}
+.vth,.vtr{display:grid;grid-template-columns:var(--vcols);gap:12px;align-items:center;padding:0 22px}
+.vth{height:34px;border-bottom:1px solid var(--line-2);color:var(--text-3);font-size:var(--fs-mini);font-weight:var(--w-medium);position:sticky;top:0;background:var(--panel);z-index:1}
+.vtr{min-height:44px;border-bottom:1px solid var(--line-2);color:var(--text-2);font-size:var(--fs-small);text-decoration:none}
+.vtr:hover{background:var(--hover)}
+.vtr .vn{display:flex;align-items:center;gap:10px;min-width:0}
+.vtr .vn b{font-weight:var(--w-medium);color:var(--text-1);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.vtr.ph .vn b{font-weight:400;color:var(--text-2)}
+.vth .r,.vtr .r{text-align:right;font-variant-numeric:tabular-nums}
+.vtr svg{width:14px;height:14px;color:var(--text-3)}
+.vtr .warnt{color:#9a6a00;font-weight:var(--w-medium)}
+:root[data-theme="dark"] .vtr .warnt{color:var(--yellow,#e0b84a)}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+@media (max-width:900px){.vtab{--vcols:minmax(160px,1fr) 100px 90px 70px}.vth>:nth-child(n+5),.vtr>:nth-child(n+5){display:none}}
+@media (max-width:560px){.vtab{--vcols:1fr auto}.vth>:nth-child(n+3),.vtr>:nth-child(n+3){display:none}.vth,.vtr{padding:0 16px}}
