@@ -557,3 +557,8 @@ a.cchip .cty{color:color-mix(in srgb,var(--c) 85%,var(--text-1));font-weight:var
 }
 .wkcol{row-gap:0}
 @media (min-width:761px) and (max-width:1100px){.wkc{grid-template-columns:100px minmax(0,1fr) auto}.wkc .wkv{display:none}}
+/* This week contrast (Chip 2026-12-01): colour only */
+.wkcol{border-top-color:var(--line)}
+.wkh span{color:var(--text-2)}
+.wkcol.now{background:color-mix(in srgb,var(--accent) 9%,transparent)}
+.wkcol .wkempty{color:var(--text-3)}

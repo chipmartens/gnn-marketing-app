@@ -5,7 +5,7 @@
 :root{
   --canvas:#eef2f3; --panel:#fafcfc; --band:#f2f6f7;
   --hover:rgba(0,29,37,.045); --active:rgba(0,170,180,.11);
-  --line:#e2e8ea; --line-2:#e9eef0;
+  --line:#d6dee1; --line-2:#e0e7e9; /* hairlines a step darker so lists and dividers read (Chip 2026-12-01: contrast too weak) */
   --accent:#007e87; --accent-hover:#00707a; --accent-t:#00737b;
 }
 @media (prefers-color-scheme: dark){ :root:not([data-theme="light"]){
