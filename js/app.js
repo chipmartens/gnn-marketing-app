@@ -224,11 +224,11 @@ function md(src) { // the copy docs use a small markdown subset: headings, bold,
 
 // ---------- router
 const NAV = [
-  ['helper', 'Helper', 'spark'], ['week', 'This week', 'week'], ['calendar', 'Calendar', 'cal'], ['approvals', 'Approvals', 'check'], ['requests', 'Requests', 'inbox'],
-  { sec: 'Store' }, ['campaigns', 'Campaigns', 'flag'], ['vendors', 'Vendors', 'vend'], ['mail', 'Email + blog', 'mail'], ['tv', 'In-store TV', 'tv'], ['reports', 'Reports', 'chart'],
+  ['helper', 'Helper', 'spark'], ['week', 'This week', 'week'], ['calendar', 'Calendar', 'cal'], ['content', 'Content', 'list'], ['approvals', 'Approvals', 'check'], ['requests', 'Requests', 'inbox'],
+  { sec: 'Store' }, ['campaigns', 'Campaigns', 'flag'], ['vendors', 'Vendors', 'vend'], ['tv', 'In-store TV', 'tv'], ['reports', 'Reports', 'chart'],
   { sec: 'Library' }, ['drive', 'Drive', 'folder'], ['wiki', 'Wiki', 'book'], ['team', 'Team', 'team'],
 ];
-const ALIAS = { home: 'week', today: 'week', content: 'calendar', item: 'calendar', vendor: 'vendors', master: 'vendors', print: 'vendors', campaign: 'campaigns' };
+const ALIAS = { home: 'week', today: 'week', item: 'content', mail: 'content', vendor: 'vendors', master: 'vendors', print: 'vendors', campaign: 'campaigns' };
 const VIEWS = {};
 function nav(on) {
   if (on === 'settings') {

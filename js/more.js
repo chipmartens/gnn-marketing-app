@@ -37,9 +37,9 @@ VIEWS.reports = (v) => {
 
 // ---------- Team: who does what, on both sides
 VIEWS.team = (v) => {
-  const grp = (side, title, note) => `<div class="gh"><b>${title}</b><span class="c">${S.team.filter((t) => t.side === side).length}</span>${note ? `<span class="muted ghn">${note}</span>` : ''}</div>` +
+  const grp = (side, title, note) => `<div class="gh"><b>${title}</b><span class="c">${S.team.filter((t) => t.side === side).length}</span>${note ? `<span class="muted ghn">${note}</span>` : ''}</div><div class="tgrid">` +
     S.team.filter((t) => t.side === side).map((t) => `<button class="row trow" data-id="${t.id}"><span class="tav">${initials(t.name)}</span><span class="tn"><b>${esc(t.name)}</b><span>${esc(t.role)}</span></span>
-      <span class="td">${esc(t.does || '')}</span><span class="meta">${t.email ? `<span>${esc(t.email)}</span>` : ''}${t.id === ME() ? '<span class="st s-ok">You</span>' : ''}</span></button>`).join('');
+      <span class="td">${esc(t.does || '')}</span><span class="meta">${t.email ? `<span>${esc(t.email)}</span>` : ''}${t.id === ME() ? '<span class="st s-ok">You</span>' : ''}</span></button>`).join('') + '</div>';
   v.innerHTML = vh('Team', `<button class="btn" id="addT">${ico('plus')}Add person</button>`) + `<div class="scroll">
     <div class="note tnote">${ico('info')}<span>Every request goes to the design desk (assignmentdesk@chezkoop.ca), so nothing gets lost between people.</span></div>
     ${grp('store', 'Good + Natural')}${grp('team', 'Your marketing team', 'Chez Koop + mode40')}</div>`;

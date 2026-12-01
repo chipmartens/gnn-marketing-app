@@ -608,3 +608,23 @@ button.gc:hover{box-shadow:inset 0 0 0 2px var(--accent)}
 .gtab td.gt{text-align:right;color:var(--text-3);font-size:var(--fs-mini);white-space:nowrap;padding-left:8px}
 .gtab td.gt b{color:var(--text-1)}
 @media (max-width:760px){.gwrap{padding:16px}.glegend{display:none}}
+
+/* quick look */
+.pk-when{margin-left:10px;font-size:var(--fs-small)}
+.pk .pk-t{margin:0 0 8px;font-size:var(--fs-large);font-weight:var(--w-semibold);line-height:1.35}
+.pk .sub{display:flex;gap:6px;margin-bottom:14px}
+.pk-d{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:0 0 16px}
+.pk-d dt{color:var(--text-3);font-size:var(--fs-mini)}
+.pk-d dd{margin:2px 0 0;font-size:var(--fs-small)}
+.pk-h{margin:0 0 6px;font-size:var(--fs-small);font-weight:var(--w-medium);color:var(--text-2)}
+.pk-c{max-height:42vh;overflow:auto;padding:10px 12px;border-radius:var(--r);background:var(--band)}
+@media (max-width:760px){.pk-d{grid-template-columns:1fr}}
+
+/* Team as cards */
+.tgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:10px;padding:12px 22px 20px;max-width:1120px}
+.tgrid .trow{display:flex;flex-direction:column;align-items:flex-start;gap:6px;height:auto;min-height:150px;padding:16px;border-radius:var(--r-lg);background:var(--surface);box-shadow:inset 0 0 0 1px var(--line-2);text-align:left}
+.tgrid .trow:hover{box-shadow:inset 0 0 0 1px var(--line);background:var(--surface)}
+.tgrid .trow .tav{width:36px;height:36px;font-size:var(--fs-small)}
+.tgrid .trow .td{display:block;color:var(--text-2);font-size:var(--fs-small);line-height:1.45}
+.tgrid .trow .meta{margin-top:auto;display:flex;gap:6px;flex-wrap:wrap;color:var(--text-3);font-size:var(--fs-mini)}
+@media (max-width:760px){.tgrid{padding:12px 16px}.tgrid .trow .td{display:block}}

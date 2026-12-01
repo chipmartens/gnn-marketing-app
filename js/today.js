@@ -48,6 +48,7 @@ VIEWS.week = (v, start) => {
       <p class="hint pad">Drag a card to another day to move it, or open it to change the date, tweak it or approve it.</p></div>`;
   const el = $('#wk', v);
   dnd(el, '.wkc', '.wkcol', (id, day) => moveItem(S.items.find((i) => i.id === id), day.dataset.day));
+  peekOn(el);
 };
 
 // ---------- Helper: answers from what is in the app. With hosting it calls Claude; until then it never guesses.

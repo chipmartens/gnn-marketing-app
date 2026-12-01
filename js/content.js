@@ -91,7 +91,6 @@ VIEWS.calendar = (v, mode, m) => {
   bindLayers(v);
   ({ month: monthGrid, list: listView, board: boardView })[mode]($('#cbody', v), m);
 };
-VIEWS.content = VIEWS.calendar; // v1 links
 
 function chip(it) {
   const mark = { Approved: 'check', Scheduled: 'sched', Live: 'check' }[it.status];
@@ -113,6 +112,7 @@ function monthGrid(el, m) {
     <div class="mgrid" role="grid" style="grid-template-rows:repeat(${weeks},minmax(128px,auto))">${cells}</div></div>
     <p class="hint pad">Drag a piece to another day to move it. Open a piece to read the copy, approve it or ask for changes.</p>`;
   dnd(el, '.cchip', '.mday', (id, day) => moveItem(S.items.find((i) => i.id === id), day.dataset.day));
+  peekOn(el);
 }
 function dnd(el, dragSel, dropSel, done) {
   let id = null;
@@ -131,6 +131,7 @@ function listView(el, m) {
       <span class="meta"><span class="ty">${esc(it.type)}</span>${it.vendor ? `<span class="vn">${esc(vendLine(it))}</span>` : ''}
       <button class="stbtn" data-st="${it.id}" aria-label="Status: ${esc(it.status)}. Change">${stTag(it.status)}</button></span></div>`).join('')).join('');
   el.onclick = (e) => { const b = e.target.closest('[data-st]'); if (b) statusMenu(b, S.items.find((i) => i.id === b.dataset.st)); };
+  peekOn(el);
 }
 function boardView(el, m, items = visible(m)) {
   el.innerHTML = `<div class="board">${STATUS.map((s) => {
@@ -159,7 +160,7 @@ VIEWS.item = (v, id) => {
   const it = S.items.find((i) => i.id === id);
   if (!it) { v.innerHTML = vh('Calendar') + empty('cal', 'That piece is gone', 'It may have been removed. Go back to the calendar.', '<a class="btn" href="#/calendar">Open the calendar</a>'); return; }
   const m = ym(it.date);
-  v.innerHTML = `${vh(`<a class="crumb" href="#/calendar/month/${m}">Calendar</a><span class="sep">›</span>${esc(CH[it.ch].label)} · ${fmt(it.date, { weekday: 'short', month: 'short', day: 'numeric' })}`)}
+  v.innerHTML = `${vh(`<a class="crumb" href="#/content">Content</a><span class="sep">›</span><a class="crumb" href="#/content/${ctype(it)}">${TYPES[ctype(it)][0]}</a><span class="sep">›</span>${fmt(it.date, { weekday: 'short', month: 'short', day: 'numeric' })}`)}
     <div class="split itemsplit open"><div class="detail"><div class="doc">
       <h1>${esc(it.what)}</h1>
       <div class="sub">${tyLbl(it)}${stTag(it.status)}<span>${esc(it.type)}</span>${needsAnswer(it) && !it.answered ? '<span class="st s-review" title="Has a [blank] or (to confirm) the store fills in before it goes out">Needs your answer</span>' : ''}</div>
@@ -226,4 +227,26 @@ function origCopy(C, it) {
   if (at < 0) return src;
   const rest = src.slice(at), nx = rest.slice(3).search(/^## /m);
   return nx >= 0 ? rest.slice(0, nx + 3) : rest;
+}
+
+// ---------- quick look: a piece from This week or the Calendar opens over the page; the full page is one click away
+function peekOn(el) {
+  el.addEventListener('click', (e) => {
+    const a = e.target.closest('a[href^="#/item/"]'); if (!a || e.metaKey || e.ctrlKey || e.shiftKey) return;
+    e.preventDefault(); peek(a.getAttribute('href').split('/').pop());
+  });
+}
+function peek(id) {
+  const it = S.items.find((i) => i.id === id); if (!it) return;
+  const acts = NEXT[it.status].filter(() => !(meSide() === 'team' && it.status === 'With Leane'));
+  const m = modal(`<div class="mh">${tyLbl(it)}<span class="muted pk-when">${fmt(it.date, { weekday: 'long', month: 'long', day: 'numeric' })}</span><div class="grow"></div><button class="ib" data-close aria-label="Close">${ico('x')}</button></div>
+    <div class="mb pk">
+      <h2 class="pk-t">${esc(cleanWhat(it))}</h2>
+      <div class="sub">${stTag(it.status)}${needsAnswer(it) && !it.answered ? '<span class="st s-review">Needs your answer</span>' : ''}</div>
+      <dl class="pk-d"><div><dt>Vendor</dt><dd>${esc(vendLine(it)) || 'None'}</dd></div><div><dt>Campaign</dt><dd>${esc(campOf(it))}</dd></div><div><dt>Goes to</dt><dd>${esc(it.publish)}</dd></div></dl>
+      <h3 class="pk-h">Copy</h3><div class="copy pk-c"><div class="skel"></div></div></div>
+    <div class="mfoot2">${acts.map(([st, label, cls]) => `<button class="btn ${cls}" data-pk="${st}">${label}</button>`).join('')}<div class="grow"></div><a class="btn" href="#/item/${it.id}" data-open>Open full page</a></div>`, { wide: true });
+  $$('[data-pk]', m.el).forEach((b) => (b.onclick = () => { m.close(); b.dataset.pk === 'Changes asked' ? askChanges(it) : changeStatus(it, b.dataset.pk); }));
+  $('[data-open]', m.el).onclick = () => m.close();
+  copyDocs().then((C) => { const el = $('.pk-c', m.el); if (!el) return; const cur = it.copy ?? origCopy(C, it); el.innerHTML = cur ? md(cur) : '<p class="muted">The copy for this piece is not in the app yet.</p>'; });
 }

@@ -49,29 +49,20 @@ VIEWS.campaign = (v, s) => {
   </div></div>`;
 };
 
-// ---------- Email + blog: both run in Marsello (through Lightspeed and the store's site). The app holds the plan and the copy.
-VIEWS.mail = (v, tab = 'plan') => {
-  if (!['plan', 'results'].includes(tab)) tab = 'plan';
-  const its = S.items.filter((i) => i.ch === 'email' || i.ch === 'blog').sort((a, b) => a.date.localeCompare(b.date));
-  const head = vh('Email + blog', '', tabsHtml([['#/mail', 'Plan', 'list'], ['#/mail/results', 'Results', 'chart']], tab === 'plan' ? '#/mail' : '#/mail/results'));
-  const marsello = `<div class="conn mconn"><span class="st s-draft">Not connected</span><div><b>Marsello</b><span>Emails are built and sent in Marsello, and blog posts are published there to the store's site. This app holds the plan and the copy.</span></div></div>`;
-  if (tab === 'results') {
-    v.innerHTML = head + `<div class="scroll"><div class="dash"><div class="rgrid">
-      <section class="rcard"><h3>Email results</h3><p class="rs">${its.filter((i) => i.ch === 'email').length} emails in the Q1 plan.</p>${marsello}
-        <p class="rs">Once Marsello is connected, each email shows:</p><ul class="will"><li>Opens</li><li>Clicks</li><li>Sales from the email, through Lightspeed</li></ul></section>
-      <section class="rcard"><h3>Blog results</h3><p class="rs">${its.filter((i) => i.ch === 'blog').length} blog posts in the Q1 plan.</p>
-        <p class="rs">Once Marsello is connected, each post shows:</p><ul class="will"><li>Views</li></ul><p class="muted">No numbers are shown until then.</p></section>
-    </div></div></div>`;
-    return;
-  }
+// ---------- Content: every piece, by content type (the type list is the secondary sidebar); a row opens the piece's own page
+VIEWS.content = (v, k) => {
+  if (!TYPES[k]) k = '';
+  const its = S.items.filter((i) => !k || ctype(i) === k).sort((a, b) => a.date.localeCompare(b.date));
   const months = [...new Set(its.map((i) => ym(i.date)))];
-  v.innerHTML = head + `<div class="scroll">${marsello.replace('mconn', 'mconn pad2')}
+  const marsello = k === 'email' || k === 'blog' ? `<div class="conn mconn pad2"><span class="st s-draft">Not connected</span><div><b>Marsello</b><span>${k === 'email' ? 'Emails are built and sent' : 'Blog posts are published to the store site'} in Marsello. This app holds the plan and the copy. Results (${k === 'email' ? 'opens, clicks and sales' : 'views'}) show here once Marsello is connected.</span></div></div>` : '';
+  v.innerHTML = vh(k ? `<a class="crumb" href="#/content">Content</a><span class="sep">›</span>${TYPES[k][0]}` : 'Content') + `<div class="scroll" id="ctl">${marsello}
     ${months.map((m) => { const mi = its.filter((i) => ym(i.date) === m); return `<div class="gh"><b>${monthLabel(m)}</b><span class="c">${mi.length}</span>${themeOf(m) ? `<span class="muted ghn">${esc(themeOf(m))}</span>` : ''}</div>` +
-      mi.map((it) => `<div class="row crow">${tyLbl(it)}<a class="ttl" href="#/item/${it.id}" title="${esc(it.what)}">${esc(cleanWhat(it))}</a>
-        <span class="meta"><span class="ty">${esc(it.ch === 'email' ? it.type : 'Blog post')}</span><span>${fmt(it.date, { weekday: 'short', month: 'short', day: 'numeric' })}</span><button class="stbtn" data-st="${it.id}" aria-label="Status: ${esc(it.status)}. Change">${stTag(it.status)}</button></span></div>`).join(''); }).join('')}
-    <p class="hint pad">Open a piece to read the copy, approve it or ask for changes.</p></div>`;
-  $('.scroll', v).onclick = (e) => { const b = e.target.closest('[data-st]'); if (b) statusMenu(b, S.items.find((i) => i.id === b.dataset.st)); };
+      mi.map((it) => `<div class="row crow aprow"><span class="apd">${fmt(it.date, { weekday: 'short', month: 'short', day: 'numeric' })}</span>${k ? '' : tyLbl(it)}<a class="ttl" href="#/item/${it.id}" title="${esc(it.what)}">${esc(cleanWhat(it))}</a>
+        <span class="meta">${it.vendor ? `<span class="vn">${esc(vendLine(it))}</span>` : ''}<button class="stbtn" data-st="${it.id}" aria-label="Status: ${esc(it.status)}. Change">${needsAnswer(it) && !it.answered && it.status !== 'Live' ? '<span class="st s-review">Needs your answer</span>' : stTag(it.status)}</button></span></div>`).join(''); }).join('') || empty('list', 'Nothing of this type yet', 'Pick another type on the left.')}
+  </div>`;
+  $('#ctl', v).onclick = (e) => { const b = e.target.closest('[data-st]'); if (b) statusMenu(b, S.items.find((i) => i.id === b.dataset.st)); };
 };
+VIEWS.mail = (v, tab) => VIEWS.content(v, 'email'); // v2 links: Email + blog lives in Content
 
 // ---------- Drive: the folder shared with the store in SharePoint, by vendor, plus the store's own folders.
 // ponytail: static links; folder names from a SharePoint folder search on 2026-12-01 (the Q1 folder is "2027 Q1 Content"); with hosting, list files live through Graph instead

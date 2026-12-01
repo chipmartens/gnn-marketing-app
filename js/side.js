@@ -45,13 +45,12 @@ const SIDE = {
     side2('Vendors', [{ icon: 'grid', label: '2027 Master', href: '#/vendors/master', on: arg === 'master' }, { icon: 'vend', label: 'All vendors', href: '#/vendors', on: !arg },
       { sep: 'Signed' }, ...rows.filter((x) => x.signed).map(row), { sep: 'Placeholders' }, ...rows.filter((x) => !x.signed).map(row)], { search: 'Find a vendor' });
   },
-  mail(tab) {
-    const its = S.items.filter((i) => i.ch === 'email' || i.ch === 'blog').sort((a, b) => a.date.localeCompare(b.date));
-    const months = [...new Set(its.map((i) => ym(i.date)))];
-    side2('Email + blog', [{ icon: 'list', label: 'Plan', href: '#/mail', on: tab !== 'results' }, { icon: 'chart', label: 'Results', href: '#/mail/results', on: tab === 'results', n: 'Not connected' },
-      ...months.flatMap((m) => [{ sep: monthLabel(m) }, ...its.filter((i) => ym(i.date) === m).map((i) => ({ dot: CH[i.ch].c, label: cleanWhat(i), n: fmt(i.date), href: `#/item/${i.id}`, title: `${i.ch === 'email' ? i.type : 'Blog post'} · ${i.status}` }))])],
-    { search: 'Find an email or post' });
+  content(k) {
+    const used = new Set(S.items.map(ctype));
+    side2('Content', [{ icon: 'list', label: 'All content', href: '#/content', on: !TYPES[k], n: S.items.length },
+      ...Object.entries(CH).flatMap(([ck, c]) => { const ks = Object.keys(TYPES).filter((t) => TYPES[t][1] === ck && used.has(t)); return ks.length ? [{ sep: c.label }, ...ks.map((t) => ({ dot: c.c, label: TYPES[t][0], href: `#/content/${t}`, on: t === k, n: S.items.filter((i) => ctype(i) === t).length }))] : []; })]);
   },
+  mail() { SIDE.content('email'); },
   tv(tab = 'slides') {
     const sl = S.tv.slides;
     side2('In-store TV', [{ icon: 'tv', label: 'Slides', href: '#/tv', on: tab === 'slides', n: sl.length }, { icon: 'cal', label: 'Schedule', href: '#/tv/schedule', on: tab === 'schedule' },
@@ -60,21 +59,13 @@ const SIDE = {
     { foot: '<a class="s2fr" href="play.html" target="_blank" rel="noopener">' + ico('play') + '<span class="s2t">Play on TV</span></a>' });
   },
   reports() { jumpSide('Reports', '.rcard h3'); },
-  drive() {
-    side2('Drive', [{ sep: 'Good + Natural' }, ...GN_FOLDERS.map(([n, , p]) => ({ icon: 'folder', label: n, href: spUrl(...p) })),
-      { sep: 'By vendor' }, ...S.vendors.filter((x) => driveFolder(x.name)).map((x) => ({ icon: 'folder', label: x.name, href: driveFolder(x.name), n: x.signed ? 'Signed' : '' }))],
-    { foot: `<a class="s2fr" href="${esc(spUrl())}" target="_blank" rel="noopener">${ico('ext')}<span class="s2t">Open the whole shared folder</span></a>` });
-  },
+
   async wiki(id) {
     const W = await wikiDocs(); if (!location.hash.startsWith('#/wiki')) return;
     const page = W.find((w) => w.id === id) || W.find((w) => /^readme/.test(w.id)) || W[0];
     side2('Wiki', [...new Set(W.map((w) => w.folder))].flatMap((f) => [{ sep: f }, ...W.filter((w) => w.folder === f).map((w) => ({ icon: 'book', label: w.title, href: `#/wiki/${w.id}`, on: w === page }))]), { search: 'Search page names' });
   },
-  team() {
-    const grp = (side, t) => [{ sep: t }, ...S.team.filter((p) => p.side === side).map((p) => ({ icon: 'team', label: p.name, n: p.role, key: p.id, on: p.id === ME() }))];
-    side2('Team', [...grp('store', 'Good + Natural'), ...grp('team', 'Your marketing team')]);
-    s2on((id) => editPerson(id));
-  },
+
 };
 // campaign and vendor pages are full width: no secondary sidebar (Chip 2026-12-01) SIDE.master = () => SIDE.vendors('master'); // This week, Today and Home have no secondary sidebar: a focused view of one week (Chip 2026-12-01) SIDE.content = SIDE.calendar;
 
