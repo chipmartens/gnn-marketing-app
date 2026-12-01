@@ -503,3 +503,24 @@ a.cchip .cty{color:color-mix(in srgb,var(--c) 85%,var(--text-1));font-weight:var
 .rqt .rqd{color:var(--text-2);font-size:var(--fs-small);white-space:pre-wrap}
 @media (max-width:760px){.aprow .apd{display:none}.rqrow{flex-wrap:wrap}}
 .rqt .rql{font-size:var(--fs-mini);color:var(--accent);word-break:break-all}
+
+/* ---------- Vendors year picker; the Master by promotion */
+.vh .yrsel{margin-left:8px;height:26px;font-size:var(--fs-small)}
+.mpx{border-top:1px solid var(--line-2)}
+.mpx summary{display:grid;grid-template-columns:1fr auto 80px 16px;align-items:center;gap:12px;padding:14px 4px;cursor:pointer;list-style:none}
+.mpx summary::-webkit-details-marker{display:none}
+.mpx summary:hover{background:var(--hover)}
+.mpx summary svg{width:14px;height:14px;color:var(--text-3);transition:transform var(--fast,.15s)}
+.mpx[open] summary svg{transform:rotate(90deg)}
+.mpxn{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
+.mpxn b{font-weight:var(--w-semibold)}
+.mpxn .pr{color:#2F6B2F;font-size:var(--fs-small);font-weight:var(--w-medium)}
+.mpxc{color:var(--text-3);font-size:var(--fs-mini);font-variant-numeric:tabular-nums}
+.mpx .minibar{width:80px}
+.mpx>.wh{margin:0 4px 8px;color:var(--text-3);font-size:var(--fs-small)}
+.mrows{padding:0 4px 16px}
+.mrow{display:grid;grid-template-columns:200px 1fr;gap:16px;align-items:center;padding:6px 0;border-top:1px dashed var(--line-2)}
+.mlab2{display:flex;flex-direction:column}
+.mlab2 b{font-weight:var(--w-medium);font-size:var(--fs-small)}
+.mlab2 span{color:var(--text-3);font-size:var(--fs-mini)}
+@media (max-width:760px){.mrow{grid-template-columns:1fr;gap:6px}.mpx summary{grid-template-columns:1fr auto 16px}.mpx summary .minibar{display:none}}

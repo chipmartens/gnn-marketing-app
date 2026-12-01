@@ -31,16 +31,7 @@ const SIDE = {
       ...Object.keys(REQ_ST).map((st) => ({ icon: 'right', label: st, href: `#/requests/${slug(st)}`, on: show === slug(st), n: S.requests.filter((r) => r.status === st).length || '' }))]);
     s2on((k) => { if (k === 'new') newRequest(); });
   },
-  week(start) {
-    start = /^\d{4}-\d{2}-\d{2}$/.test(start || '') ? monday(start) : monday(today());
-    const last = S.items.map((i) => i.date).sort().at(-1), out = []; let m = '';
-    for (let w = monday(today()); w <= last; w = addDays(w, 7)) {
-      if (ym(w) !== m) { m = ym(w); out.push({ sep: monthLabel(m) }); }
-      const n = S.items.filter((i) => i.date >= w && i.date <= addDays(w, 6)).length;
-      out.push({ label: w === monday(today()) ? 'This week' : `Week of ${fmt(w)}`, n: n || '', href: `#/week/${w}`, on: w === start, icon: 'week' });
-    }
-    side2('Weeks', out);
-  },
+
   calendar(mode, m) { calSide(m); },
   campaigns(s) { // the list page is the table itself; a campaign's page gets the list for jumping between them
     if (!s) return;
@@ -48,13 +39,7 @@ const SIDE = {
   },
 
   vendors(arg, sub) {
-    if (arg === 'master') {
-      const cur = /^\d{1,2}$/.test(sub || '') ? +sub - 1 : defaultMasterMonth();
-      return side2('2027 Master', [{ icon: 'grid', label: 'Whole year sheet', href: '#/vendors/master/year', on: sub === 'year' }, { sep: 'Months' },
-        ...MONTHS.map((mn, i) => { const [b, a] = monthBooked(i); return { icon: 'cal', label: mn, n: `${b} of ${a}`, href: `#/vendors/master/${i + 1}`, on: sub !== 'year' && i === cur, title: window.SEED.campaigns[i] }; }),
-        { sep: 'Vendors' }, { icon: 'vend', label: 'All vendors', href: '#/vendors' }]);
-    }
-    if (!arg) return; // the Partners table is the list
+    if (!arg || arg === 'master' || arg === 'list') return; // the Partners table and the Master are focused views
     const on = location.hash.startsWith('#/vendor/') ? arg : '', rows = [...S.vendors].sort((a, b) => a.name.localeCompare(b.name));
     const row = (x) => ({ label: x.name, n: itemsFor(x.name).length || '', href: `#/vendor/${slug(x.name)}`, on: slug(x.name) === on, icon: x.signed ? 'check' : 'vend', title: x.signed ? 'Signed for 2027' : 'Placeholder until the brand signs' });
     side2('Vendors', [{ icon: 'grid', label: '2027 Master', href: '#/vendors/master', on: arg === 'master' }, { icon: 'vend', label: 'All vendors', href: '#/vendors', on: !arg },
@@ -91,7 +76,7 @@ const SIDE = {
     s2on((id) => editPerson(id));
   },
 };
-SIDE.campaign = SIDE.campaigns; SIDE.vendor = (s) => SIDE.vendors(s); SIDE.master = () => SIDE.vendors('master'); SIDE.home = SIDE.week; SIDE.today = SIDE.week; // v2 links SIDE.content = SIDE.calendar;
+SIDE.campaign = SIDE.campaigns; SIDE.vendor = (s) => SIDE.vendors(s); SIDE.master = () => SIDE.vendors('master'); // This week, Today and Home have no secondary sidebar: a focused view of one week (Chip 2026-12-01) SIDE.content = SIDE.calendar;
 
 // Calendar: months to jump between, and the content-type key as the filter
 function calSide() { // the content types, to filter the month

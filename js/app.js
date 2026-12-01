@@ -115,6 +115,7 @@ function refresh(d) {
   }
   for (const x of d.vendors || []) {
     const s = window.SEED.vendors.find((v) => v.name === x.name);
+    if (!Array.isArray(x.years) || !x.years.every((y) => typeof y === 'string')) x.years = s?.years || ['2027'];
     if (s) { x.signed = s.signed; if (s.price) x.price = s.price; else delete x.price; if (s.tier) x.tier = s.tier; }
   }
   return d;
