@@ -52,6 +52,7 @@ function ctype(it) {
   if (it.ch === 'store') return /Billboard/.test(t) ? 'billboard' : /Till/.test(t) ? 'till' : /Friday/.test(t) ? 'sampling' : /pop-up/i.test(t) ? 'popup' : 'display';
   return it.ch; // email, blog, google, shoot
 }
+const TSHORT = { post: 'Post', carousel: 'Carousel', reel: 'Reel', video: 'Video', email: 'Email', blog: 'Blog', banner: 'Web banner', flash: 'Flash sale', google: 'Google', display: 'Display', sampling: 'Sampling', popup: 'Pop-up', billboard: 'Billboard', till: 'Till screen', shoot: 'Shoot day' };
 const tyLbl = (it) => { const k = ctype(it), c = CH[TYPES[k][1]].c; return `<span class="lbl chl" style="--c:${c}"><i style="background:${c}"></i>${TYPES[k][0]}</span>`; };
 const chLbl = (k) => `<span class="lbl chl" style="--c:${CH[k].c}"><i style="background:${CH[k].c}"></i>${CH[k].label}</span>`;
 
@@ -82,6 +83,7 @@ const I = {
   book: '<path d="M3 2.75h7.5a1.5 1.5 0 0 1 1.5 1.5v9.5H4.5A1.5 1.5 0 0 1 3 12.25z"/><path d="M3 12.25a1.5 1.5 0 0 1 1.5-1.5H12"/>',
   ext: '<path d="M9.5 2.5h4v4M13.5 2.5 8 8M11.5 9.5v3.25c0 .4-.35.75-.75.75h-7.5a.75.75 0 0 1-.75-.75v-7.5c0-.4.35-.75.75-.75H6.5"/>',
   cog: '<path d="M6.6 1.75h2.8l.4 1.7 1.3.75 1.65-.55 1.4 2.4-1.3 1.15v1.5l1.3 1.15-1.4 2.4-1.65-.55-1.3.75-.4 1.7H6.6l-.4-1.7-1.3-.75-1.65.55-1.4-2.4 1.3-1.15V7.2L1.85 6.05l1.4-2.4 1.65.55 1.3-.75z"/><circle cx="8" cy="8" r="2"/>',
+  inbox: '<path d="M2.5 9.5 4 3.25h8l1.5 6.25v3.25h-11z"/><path d="M2.5 9.5h3.25l.75 1.5h3l.75-1.5h3.25"/>',
   send: '<path d="M8 13V3M3.75 7.25 8 3l4.25 4.25"/>', sched: '<circle cx="8" cy="8" r="5.75"/><path d="M8 4.75V8l2.25 1.5"/>',
 };
 const ico = (k) => `<svg viewBox="0 0 16 16" aria-hidden="true">${I[k]}</svg>`;
@@ -92,7 +94,7 @@ function fresh() {
   const D = clone(window.SEED);
   return migrate({ v: 1, items: D.items, master: D.master, vendors: D.vendors, team: D.team,
     tv: { slides: D.tv.slides, advertisers: D.tv.advertisers, default_seconds: D.tv.default_seconds },
-    store: { name: 'Good + Natural', address: '116 Park Road West, Steinbach', phone: '' }, statements: [] });
+    store: { name: 'Good + Natural', address: '116 Park Road West, Steinbach', phone: '' }, statements: [], requests: [] });
 }
 function migrate(d) { // v1 -> v2: vendor contacts become a list; blog pieces go to Marsello
   if (!d || d.v !== 1) return d;
@@ -106,6 +108,7 @@ function migrate(d) { // v1 -> v2: vendor contacts become a list; blog pieces go
 // every load: plan wording and signed amounts follow the seed (one team to the client; no amount that is not on file)
 function refresh(d) {
   if (!d || d.v !== 2) return d;
+  d.requests = Array.isArray(d.requests) ? d.requests.filter((r) => r && typeof r === 'object' && typeof r.id === 'string' && typeof r.title === 'string' && typeof r.status === 'string') : [];
   for (const i of d.items || []) {
     const s = window.SEED.items.find((x) => x.id === i.id);
     if (s && typeof i.what === 'string' && /chez koop/i.test(i.what)) i.what = s.what;
@@ -220,38 +223,38 @@ function md(src) { // the copy docs use a small markdown subset: headings, bold,
 
 // ---------- router
 const NAV = [
-  ['helper', 'Helper', 'spark'], ['today', 'Today', 'sun'], ['week', 'This week', 'week'], ['calendar', 'Calendar', 'cal'],
+  ['helper', 'Helper', 'spark'], ['week', 'This week', 'week'], ['calendar', 'Calendar', 'cal'], ['approvals', 'Approvals', 'check'], ['requests', 'Requests', 'inbox'],
   { sec: 'Store' }, ['campaigns', 'Campaigns', 'flag'], ['vendors', 'Vendors', 'vend'], ['mail', 'Email + blog', 'mail'], ['tv', 'In-store TV', 'tv'], ['reports', 'Reports', 'chart'],
   { sec: 'Library' }, ['drive', 'Drive', 'folder'], ['wiki', 'Wiki', 'book'], ['team', 'Team', 'team'],
 ];
-const ALIAS = { home: 'today', content: 'calendar', item: 'calendar', vendor: 'vendors', master: 'vendors', print: 'vendors', campaign: 'campaigns' };
+const ALIAS = { home: 'week', today: 'week', content: 'calendar', item: 'calendar', vendor: 'vendors', master: 'vendors', print: 'vendors', campaign: 'campaigns' };
 const VIEWS = {};
 function nav(on) {
   if (on === 'settings') {
     let part = location.hash.split('/')[2]; if (!SETPARTS.some(([k]) => k === part)) part = 'store';
-    $('#nav').innerHTML = `<a class="nv" href="#/today">${ico('left')}Back to the app</a><div class="sec" role="presentation">Settings</div>` +
+    $('#nav').innerHTML = `<a class="nv" href="#/week">${ico('left')}Back to the app</a><div class="sec" role="presentation">Settings</div>` +
       SETPARTS.map(([k, n, i]) => `<a class="nv${k === part ? ' on' : ''}" href="#/settings/${k}"${k === part ? ' aria-current="page"' : ''}>${ico(i)}${n}</a>`).join('');
     return;
   }
-  const waiting = todayCards().length;
+  const waiting = waitingCount();
   $('#nav').innerHTML = NAV.map((n) => n.sec ? `<div class="sec" role="presentation">${n.sec}</div>` :
-    `<a class="nv${on === n[0] ? ' on' : ''}" href="#/${n[0]}"${on === n[0] ? ' aria-current="page"' : ''}>${ico(n[2])}${n[1]}${n[0] === 'today' && waiting ? `<span class="cnt" title="Cards waiting on Today">${waiting}</span>` : ''}</a>`).join('');
+    `<a class="nv${on === n[0] ? ' on' : ''}" href="#/${n[0]}"${on === n[0] ? ' aria-current="page"' : ''}>${ico(n[2])}${n[1]}${n[0] === 'approvals' && waiting ? `<span class="cnt" title="Pieces that need the store">${waiting}</span>` : ''}</a>`).join('');
 }
 function route() {
   $$('.menu').forEach((m) => m.remove());
   let parts;
-  try { parts = (location.hash.replace(/^#\/?/, '') || 'today').split('/').map(decodeURIComponent); } catch (_) { parts = ['today']; }
+  try { parts = (location.hash.replace(/^#\/?/, '') || 'week').split('/').map(decodeURIComponent); } catch (_) { parts = ['week']; }
   $('#printdoc').innerHTML = '';
   const name = ALIAS[parts[0]] || parts[0];
-  const fn = VIEWS[parts[0]] || VIEWS.today;
+  const fn = VIEWS[parts[0]] || VIEWS.week;
   const v = $('#view');
   v.innerHTML = ''; v.className = '';
   $('#s2').innerHTML = ''; $('#s2').onclick = null;
-  try { nav(VIEWS[parts[0]] ? name : 'today'); fn(v, ...parts.slice(1)); }
+  try { nav(VIEWS[parts[0]] ? name : 'week'); fn(v, ...parts.slice(1)); }
   catch (e) { console.error(e); v.innerHTML = vh('Good + Natural') + empty('info', 'This page could not open', 'Something in the saved data does not fit. Export a copy for the team, then use Start over in Settings.', '<a class="btn" href="#/settings">Open Settings</a>'); }
-  const sd = SIDE[VIEWS[parts[0]] ? parts[0] : 'today']; // the secondary sidebar never takes the page down with it
+  const sd = SIDE[VIEWS[parts[0]] ? parts[0] : 'week']; // the secondary sidebar never takes the page down with it
   if (sd) { try { Promise.resolve(sd(...parts.slice(1))).catch((e) => console.error(e)); } catch (e) { console.error(e); } }
-  document.title = (v.querySelector('.vh .t')?.textContent || 'Today').split('›').pop().trim() + ' · Good + Natural';
+  document.title = (v.querySelector('.vh .t')?.textContent || 'This week').split('›').pop().trim() + ' · Good + Natural';
   if (innerWidth < 760) $('#app').classList.add('noside');
 }
 const go = (h) => { if (location.hash === h) route(); else location.hash = h; };
@@ -263,7 +266,7 @@ function boot() {
   addEventListener('hashchange', route);
   addEventListener('storage', (e) => { // another tab, or the TV player logging plays: pick up its changes
     if (e.key === PKEY) { try { PLAYS = JSON.parse(e.newValue) || PLAYS; } catch (_) {} }
-    if (e.key === KEY) { try { const d = JSON.parse(e.newValue); if (validState(d)) { S = d; if (!$('.modal-wrap')) route(); } } catch (_) {} }
+    if (e.key === KEY) { try { const d = refresh(migrate(JSON.parse(e.newValue))); if (validState(d)) { S = d; if (!$('.modal-wrap')) route(); } } catch (_) {} }
   });
   document.addEventListener('click', (e) => {
     const a = e.target.closest('[data-act]'); if (!a) return;

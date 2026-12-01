@@ -1,8 +1,6 @@
-// Today (one card at a time, Company OS "Next up"), This week (seven days as a list), Helper (Company OS "Agent", answering from the app's own data).
+// This week (the seven days as a board), Helper (Company OS "Agent", answering from the app's own data), and todayCards(): what needs the store, for Helper and Approvals.
 
 // ---------- what needs the store today
-let laterKeys = []; // "Later" puts a card at the back of the pile for this visit
-let todayFront = ''; // a card picked in the secondary sidebar comes to the front
 const weekOut = (n) => addDays(today(), n);
 // the planning notes a piece still needs answered: [blanks] and "(to confirm)" lines
 const blanks = (it) => [...new Set([...it.what.matchAll(/\[([^\]]+)\]|\(([^)]*confirm[^)]*)\)/gi)].map((m) => (m[1] || m[2]).trim()))];
@@ -24,31 +22,9 @@ function todayCards() {
       out.push({ key: `st-${slug(x.name)}-${lm}`, eyebrow: 'Statement due', title: `${x.name}: ${monthLabel(lm)} statement`, sum: 'Build the PDF and email it to the brand.', kind: 'vendor', x });
     if (!billTo(x)) out.push({ key: 'vc-' + slug(x.name), eyebrow: 'Vendor details missing', title: `Add a contact for ${x.name}`, sum: 'Statements need a name and an email to go to.', kind: 'vendor', x });
   }
-  const pile = [...out.filter((c) => !laterKeys.includes(c.key)), ...laterKeys.map((k) => out.find((c) => c.key === k)).filter(Boolean)];
-  const f = pile.findIndex((c) => c.key === todayFront);
-  return f > 0 ? [pile[f], ...pile.slice(0, f), ...pile.slice(f + 1)] : pile;
+  return out;
 }
-VIEWS.today = (v) => {
-  const cards = todayCards(), c = cards[0], behind = cards.length - 1;
-  const acts = !c ? '' : c.kind === 'approve' ? `<button class="btn pri" data-do="approve">${ico('check')}Approve</button><button class="btn" data-do="changes">Ask for changes</button><a class="btn" href="#/item/${c.it.id}">Read it first</a>`
-    : c.kind === 'answer' ? `<a class="btn pri" href="#/item/${c.it.id}">Answer it</a>`
-    : c.kind === 'vendor' ? `<a class="btn pri" href="#/vendor/${slug(c.x.name)}">Open ${esc(c.x.name)}</a>`
-    : `<a class="btn pri" href="#/item/${c.it.id}">Open it</a>`;
-  const card = c ? `<div class="tdstack${behind ? ' deep' : ''}"><div class="tdc first"><div class="eyebrow">${esc(c.eyebrow)}</div>
-      <div class="t1"><h3>${esc(c.title)}</h3>${c.it ? tyLbl(c.it) : ''}</div><p class="sum wrap">${esc(c.sum)}</p>
-      <div class="acts">${acts}${behind ? '<div class="grow"></div><button class="q" data-do="later">Later</button>' : ''}</div></div></div>
-      <p class="tdbehind">${behind ? `${behind} more ${behind === 1 ? 'card' : 'cards'} behind this one` : 'Last one today'}</p>`
-    : `<div class="tdend"><h2>All caught up</h2><p>New cards land here when a post is ready for your yes or something needs an answer.</p><div class="acts"><a class="btn" href="#/week">See this week</a></div></div>`;
-  const wk = S.items.filter((i) => i.date >= today() && i.date <= weekOut(6)).length;
-  v.innerHTML = vh('Today') + `<div class="tday"><h1 class="hh">${greeting()}</h1>${card}
-    <div class="tdfor"><a class="tdn" href="#/week">${ico('week')}<span>${wk ? `${wk} piece${wk === 1 ? '' : 's'} going out in the next seven days` : 'Nothing goes out in the next seven days'}</span>${ico('right')}</a></div></div>`;
-  $$('[data-do]', v).forEach((b) => (b.onclick = () => {
-    const d = b.dataset.do;
-    if (d === 'later') { todayFront = ''; laterKeys = [...laterKeys.filter((k) => k !== c.key), c.key]; rerender(); }
-    if (d === 'approve') changeStatus(c.it, 'Approved');
-    if (d === 'changes') askChanges(c.it);
-  }));
-};
+VIEWS.today = (v) => VIEWS.week(v); // v2 links: This week replaced Today
 
 // ---------- This week: Monday to Sunday, every piece by day; drag a row to another day to move it
 const monday = (s) => { const d = parse(s); return addDays(s, -((d.getDay() + 6) % 7)); };
@@ -63,18 +39,22 @@ VIEWS.week = (v, start) => {
       <span class="mlab">${fmt(start)} to ${fmt(end)}</span>
       <a class="ib" href="#/week/${addDays(start, 7)}" aria-label="Next week">${ico('right')}</a></div>${isNow ? '' : '<a class="btn sm" href="#/week">This week</a>'}`)
     + `<div class="scroll" id="wk">${nextUp ? `<div class="note tnote">${ico('info')}<span>Nothing planned this week. The next piece goes out ${fmt(nextUp, { weekday: 'long', month: 'long', day: 'numeric' })}. <a href="#/week/${monday(nextUp)}">Jump to that week</a></span></div>` : ''}
-      ${days.map((d) => { const mine = its.filter((i) => i.date === d); return `<div class="wkday${d === today() ? ' now' : ''}" data-day="${d}">
-        <div class="gh"><b>${fmt(d, { weekday: 'long', month: 'long', day: 'numeric' })}</b><span class="c">${mine.length}</span>${d === today() ? '<span class="st s-sched">Today</span>' : ''}</div>
-        ${mine.map((it) => `<div class="row crow" draggable="true" data-id="${it.id}">${tyLbl(it)}<a class="ttl" href="#/item/${it.id}" title="${esc(it.what)}">${esc(cleanWhat(it))}</a>
-          <span class="meta">${it.vendor ? `<span class="vn">${esc(vendLine(it))}</span>` : ''}<button class="stbtn" data-st="${it.id}" aria-label="Status: ${esc(it.status)}. Change">${stTag(it.status)}</button></span></div>`).join('') || '<p class="wkempty">Nothing planned</p>'}</div>`; }).join('')}
-      <p class="hint pad">Drag a piece to another day to move it, or change its date on the piece.</p></div>`;
+      <div class="wkgrid">${days.map((d) => { const mine = its.filter((i) => i.date === d); return `<section class="wkcol${d === today() ? ' now' : ''}" data-day="${d}" aria-label="${fmt(d, { weekday: 'long', month: 'long', day: 'numeric' })}">
+        <div class="wkh"><b>${fmt(d, { weekday: 'short' })}</b><span>${fmt(d, { month: 'short', day: 'numeric' })}</span>${d === today() ? '<span class="st s-sched">Today</span>' : ''}</div>
+        ${mine.map((it) => { const c = CH[TYPES[ctype(it)][1]].c; return `<a class="wkc" href="#/item/${it.id}" draggable="true" data-id="${it.id}" style="--c:${c}">
+          <span class="wkt">${TSHORT[ctype(it)]}</span><span class="wkn">${esc(cleanWhat(it))}</span>
+          ${it.vendor ? `<span class="wkv">${esc(vendLine(it))}</span>` : ''}
+          <span class="wkm">${stTag(it.status)}${needsAnswer(it) && !it.answered ? '<span class="st s-review">Needs your answer</span>' : ''}</span></a>`; }).join('') || '<p class="wkempty">Nothing planned</p>'}</section>`; }).join('')}</div>
+      <p class="hint pad">Drag a card to another day to move it, or open it to change the date, tweak it or approve it.</p></div>`;
   const el = $('#wk', v);
-  el.addEventListener('click', (e) => { const b = e.target.closest('[data-st]'); if (b) statusMenu(b, S.items.find((i) => i.id === b.dataset.st)); });
-  dnd(el, '.crow', '.wkday', (id, day) => moveItem(S.items.find((i) => i.id === id), day.dataset.day));
+  dnd(el, '.wkc', '.wkcol', (id, day) => moveItem(S.items.find((i) => i.id === id), day.dataset.day));
 };
 
 // ---------- Helper: answers from what is in the app. With hosting it calls Claude; until then it never guesses.
-const HLOG = [];
+const HKEY = 'gnn-helper';
+let CONVS = (() => { try { const v = JSON.parse(localStorage.getItem(HKEY)); return Array.isArray(v) ? v.filter((c) => c && c.id && Array.isArray(c.msgs)) : []; } catch (_) { return []; } })();
+let CUR = null, HLOG = []; // the open conversation and its messages
+const saveConvs = () => { CONVS = CONVS.slice(0, 40); try { localStorage.setItem(HKEY, JSON.stringify(CONVS)); } catch (_) {} }; // ponytail: last 40 chats, in this browser only
 let wikiP;
 const wikiDocs = () => wikiP || (wikiP = new Promise((ok) => { const s = document.createElement('script'); s.src = 'js/wiki.js'; s.onload = () => ok(window.WIKI || []); s.onerror = () => ok([]); document.head.appendChild(s); }));
 const li = (href, text, tail = '') => `<li><a href="${href}">${esc(text)}</a>${tail ? ` <span class="muted">${esc(tail)}</span>` : ''}</li>`;
@@ -95,9 +75,9 @@ async function helperAnswer(q) {
       + (up.length ? `Coming up:<ul>${up.map((i) => li(`#/item/${i.id}`, cleanWhat(i), fmt(i.date))).join('')}</ul>` : '') + `<a href="#/vendor/${slug(x.name)}">Open ${esc(x.name)}</a>`;
   }
   if (camp) return `<b>${esc(camp.name)}</b> runs ${esc(camp.when)}. ${camp.items.length ? `${camp.items.length} pieces planned so far.` : 'Its pieces are planned with that quarter\'s calendar.'} <a href="#/campaign/${slug(camp.name)}">Open the campaign</a>`;
-  if (/\b(today|due|need|needs|approve|waiting|answer)\b/.test(ql)) {
+  if (/\b(today|due|need|needs|approve|approval|approvals|waiting|answer)\b/.test(ql)) {
     const cs = todayCards();
-    return cs.length ? `${cs.length} thing${cs.length === 1 ? '' : 's'} on Today:<ul>${cs.slice(0, 6).map((c) => li(c.it ? `#/item/${c.it.id}` : `#/vendor/${slug(c.x.name)}`, c.title, c.eyebrow)).join('')}</ul><a href="#/today">Go through them one at a time</a>` : 'Nothing needs the store today. <a href="#/week">See this week</a>.';
+    return cs.length ? `${cs.length} thing${cs.length === 1 ? '' : 's'} waiting:<ul>${cs.slice(0, 6).map((c) => li(c.it ? `#/item/${c.it.id}` : `#/vendor/${slug(c.x.name)}`, c.title, c.eyebrow)).join('')}</ul><a href="#/approvals">Open Approvals</a>` : 'Nothing needs the store today. <a href="#/week">See this week</a>.';
   }
   if (/\bweek\b/.test(ql)) {
     const its = S.items.filter((i) => i.date >= today() && i.date <= weekOut(6)).sort((a, b) => a.date.localeCompare(b.date));
@@ -111,15 +91,20 @@ async function helperAnswer(q) {
   return (its.length ? `In the calendar:<ul>${its.map(([i]) => li(`#/item/${i.id}`, cleanWhat(i), `${fmt(i.date)} · ${i.status}`)).join('')}</ul>` : '')
     + (ws.length ? `In the wiki:<ul>${ws.map(([w]) => li(`#/wiki/${w.id}`, w.title, w.folder)).join('')}</ul>` : '');
 }
-VIEWS.helper = (v) => {
-  const starters = [['sun', 'What needs us today?', 'Posts to approve and answers needed'], ['week', 'What goes out this week?', 'Every piece, next seven days'], ['vend', 'What does Natural Factors have?', 'Spots, pieces and files for one brand'], ['folder', 'Where are the vendor files?', 'The shared Drive folders']];
+VIEWS.helper = (v, id) => {
+  const conv = CONVS.find((c) => c.id === id); CUR = conv ? conv.id : null; HLOG = conv ? conv.msgs : [];
+  const starters = [['check', 'What needs our approval?', 'Posts to approve and answers needed'], ['week', 'What goes out this week?', 'Every piece, next seven days'], ['vend', 'What does Natural Factors have?', 'Spots, pieces and files for one brand'], ['folder', 'Where are the vendor files?', 'The shared Drive folders']];
   v.innerHTML = vh('Helper') + `<div class="agent${HLOG.length ? '' : ' home'}">
     <div class="hero">${ico('spark')}</div>
     <div class="thread"><div class="msgs" id="msgs" aria-live="polite">${HLOG.map((m) => m.me ? `<div class="m-me">${esc(m.me)}</div>` : `<div class="m-ai"><div class="who">${ico('spark')}Helper</div><div class="ans">${m.ai}</div></div>`).join('')}</div></div>
     <div class="composer"><textarea id="hq" rows="2" placeholder="Ask about a post, a vendor, a campaign or a file" aria-label="Ask Helper"></textarea>
       <div class="bar"><span class="muted hnote2">Answers from what is in this app. It never sends or publishes.</span><div class="grow"></div><button class="send" id="hgo" aria-label="Ask">${ico('send')}</button></div></div>
     <div class="starters"><div class="hd"><span>Try asking</span></div><div class="g">${starters.map(([i, q, d]) => `<button class="card" data-q="${esc(q)}">${ico(i)}<b>${esc(q)}</b><span>${esc(d)}</span></button>`).join('')}</div></div></div>`;
-  const ask = async (q) => { q = q.trim(); if (!q) return; HLOG.push({ me: q }); HLOG.push({ ai: await helperAnswer(q) }); rerender(); setTimeout(() => { const t = $('.thread'); if (t) t.scrollTop = t.scrollHeight; $('#hq')?.focus(); }, 0); };
+  const ask = async (q) => { q = q.trim(); if (!q) return;
+    let c = CONVS.find((x) => x.id === CUR); if (!c) { c = { id: uid(), title: q.slice(0, 80), at: '', msgs: [] }; CONVS.unshift(c); CUR = c.id; }
+    c.msgs.push({ me: q }); c.msgs.push({ ai: await helperAnswer(q) }); c.at = new Date().toISOString();
+    CONVS = [c, ...CONVS.filter((x) => x !== c)]; saveConvs();
+    if (location.hash !== '#/helper/' + c.id) location.hash = '#/helper/' + c.id; else rerender(); setTimeout(() => { const t = $('.thread'); if (t) t.scrollTop = t.scrollHeight; $('#hq')?.focus(); }, 0); };
   $('#hgo', v).onclick = () => ask($('#hq', v).value);
   $('#hq', v).onkeydown = (e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); ask(e.target.value); } };
   $$('[data-q]', v).forEach((b) => (b.onclick = () => ask(b.dataset.q)));

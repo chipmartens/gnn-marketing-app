@@ -17,19 +17,19 @@ const s2on = (fn) => ($('#s2').onclick = (e) => { const b = e.target.closest('[d
 const plural = (n, w) => `${n} ${w}${n === 1 ? '' : 's'}`;
 
 const SIDE = {
-  helper() {
-    side2('Helper', [{ sep: 'Ask about' },
-      ...[['sun', 'What needs us today?'], ['week', 'What goes out this week?'], ['flag', 'Spring Reset'], ['folder', 'Where are the vendor files?']].map(([icon, q]) => ({ icon, label: q, key: q })),
-      ...(HLOG.some((m) => m.me) ? [{ sep: 'Asked this visit' }, ...HLOG.filter((m) => m.me).map((m) => ({ icon: 'spark', label: m.me, key: m.me }))] : []),
-      { sep: 'Signed vendors' }, ...S.vendors.filter((x) => x.signed).map((x) => ({ icon: 'vend', label: `What does ${x.name} have?`, key: `What does ${x.name} have?` }))],
-    { foot: '<p class="hint s2note">Answers come from what is in this app. It never sends or publishes.</p>' });
-    s2on((q) => { const t = $('#hq'); if (t) { t.value = q; $('#hgo').click(); } });
+  helper(id) {
+    side2('Helper', [{ icon: 'plus', label: 'New chat', href: '#/helper', on: !id }, { sep: 'Recent' },
+      ...(CONVS.length ? CONVS.map((c) => ({ label: c.title, n: c.at ? fmt(iso(new Date(c.at))) : '', href: `#/helper/${c.id}`, on: c.id === id })) : [{ label: 'Your chats show here', off: true }])],
+    { search: CONVS.length > 6 ? 'Search chats' : '', foot: '<p class="hint s2note">Chats stay in this browser. Helper answers from what is in this app and never sends or publishes.</p>' });
   },
-  today() {
-    const cs = todayCards(), groups = [...new Set(cs.map((c) => c.eyebrow))];
-    side2('Today', cs.length ? groups.flatMap((g) => [{ sep: g }, ...cs.filter((c) => c.eyebrow === g).map((c, i) => ({ label: c.title, key: c.key, on: c === cs[0], dot: c.it ? CH[TYPES[ctype(c.it)][1]].c : '', icon: c.it ? '' : 'vend' }))])
-      : [{ sep: 'Nothing waiting' }, { icon: 'week', label: 'See this week', href: '#/week' }]);
-    s2on((k) => { laterKeys = laterKeys.filter((x) => x !== k); todayFront = k; rerender(); });
+  approvals(mode, m) {
+    const ms = monthsSpan(), cur = ms.includes(m) ? m : defaultMonth(), md = mode === 'board' ? 'board' : 'list';
+    side2('Approvals', [{ sep: 'By month' }, ...ms.map((x) => { const w = waitingCount(x), all = S.items.filter((i) => ym(i.date) === x).length; return { icon: 'cal', label: monthLabel(x), n: w ? `${w} need you` : `${all} pieces`, href: `#/approvals/${md}/${x}`, on: x === cur, title: themeOf(x) }; })]);
+  },
+  requests(show) {
+    side2('Requests', [{ icon: 'plus', label: 'New request', key: 'new' }, { sep: 'Show' }, { icon: 'inbox', label: 'All requests', href: '#/requests', on: !show, n: S.requests.length || '' },
+      ...Object.keys(REQ_ST).map((st) => ({ icon: 'right', label: st, href: `#/requests/${slug(st)}`, on: show === slug(st), n: S.requests.filter((r) => r.status === st).length || '' }))]);
+    s2on((k) => { if (k === 'new') newRequest(); });
   },
   week(start) {
     start = /^\d{4}-\d{2}-\d{2}$/.test(start || '') ? monday(start) : monday(today());
@@ -42,10 +42,11 @@ const SIDE = {
     side2('Weeks', out);
   },
   calendar(mode, m) { calSide(m); },
-  item(id) { const it = S.items.find((i) => i.id === id); calSide(it && ym(it.date)); },
-  campaigns(s) {
-    side2('Campaigns', CAMPS().map((c) => ({ icon: 'flag', label: c.name, n: c.items.length ? plural(c.items.length, 'piece') : c.when.replace(' 2027', ''), href: `#/campaign/${slug(c.name)}`, on: slug(c.name) === s })));
+  campaigns(s) { // the list page is the table itself; a campaign's page gets the list for jumping between them
+    if (!s) return;
+    side2('Campaigns', [{ icon: 'grid', label: 'All campaigns', href: '#/campaigns' }, { sep: '2027' }, ...CAMPS().map((c) => ({ icon: 'flag', label: c.name, href: `#/campaign/${slug(c.name)}`, on: slug(c.name) === s }))]);
   },
+
   vendors(arg, sub) {
     if (arg === 'master') {
       const cur = /^\d{1,2}$/.test(sub || '') ? +sub - 1 : defaultMasterMonth();
@@ -53,6 +54,7 @@ const SIDE = {
         ...MONTHS.map((mn, i) => { const [b, a] = monthBooked(i); return { icon: 'cal', label: mn, n: `${b} of ${a}`, href: `#/vendors/master/${i + 1}`, on: sub !== 'year' && i === cur, title: window.SEED.campaigns[i] }; }),
         { sep: 'Vendors' }, { icon: 'vend', label: 'All vendors', href: '#/vendors' }]);
     }
+    if (!arg) return; // the Partners table is the list
     const on = location.hash.startsWith('#/vendor/') ? arg : '', rows = [...S.vendors].sort((a, b) => a.name.localeCompare(b.name));
     const row = (x) => ({ label: x.name, n: itemsFor(x.name).length || '', href: `#/vendor/${slug(x.name)}`, on: slug(x.name) === on, icon: x.signed ? 'check' : 'vend', title: x.signed ? 'Signed for 2027' : 'Placeholder until the brand signs' });
     side2('Vendors', [{ icon: 'grid', label: '2027 Master', href: '#/vendors/master', on: arg === 'master' }, { icon: 'vend', label: 'All vendors', href: '#/vendors', on: !arg },
@@ -89,15 +91,14 @@ const SIDE = {
     s2on((id) => editPerson(id));
   },
 };
-SIDE.campaign = SIDE.campaigns; SIDE.vendor = (s) => SIDE.vendors(s); SIDE.master = () => SIDE.vendors('master'); SIDE.home = SIDE.today; SIDE.content = SIDE.calendar;
+SIDE.campaign = SIDE.campaigns; SIDE.vendor = (s) => SIDE.vendors(s); SIDE.master = () => SIDE.vendors('master'); SIDE.home = SIDE.week; SIDE.today = SIDE.week; // v2 links SIDE.content = SIDE.calendar;
 
 // Calendar: months to jump between, and the content-type key as the filter
-function calSide(m) {
-  const on = layersOn(), used = new Set(S.items.map(ctype)), cur = m || defaultMonth();
-  const mode = (location.hash.match(/^#\/calendar\/(month|list|board)/) || [])[1] || (innerWidth < 760 ? 'list' : 'month');
-  side2('Calendar', [{ sep: 'Months' }, ...monthsSpan().map((x) => ({ icon: 'cal', label: monthLabel(x), n: S.items.filter((i) => ym(i.date) === x && on.includes(ctype(i))).length, href: `#/calendar/${mode}/${x}`, on: x === cur, title: themeOf(x) })),
-    ...Object.entries(CH).flatMap(([ck, c]) => { const ks = Object.keys(TYPES).filter((k) => TYPES[k][1] === ck && used.has(k)); return ks.length ? [{ sep: c.label }, ...ks.map((k) => ({ dot: on.includes(k) ? c.c : 'transparent', label: TYPES[k][0], n: S.items.filter((i) => ctype(i) === k).length, key: 'layer:' + k, off: !on.includes(k), pressed: on.includes(k) }))] : []; })],
+function calSide() { // the content types, to filter the month
+  const on = layersOn(), used = new Set(S.items.map(ctype));
+  side2('Show', Object.entries(CH).flatMap(([ck, c]) => { const ks = Object.keys(TYPES).filter((k) => TYPES[k][1] === ck && used.has(k)); return ks.length ? [{ sep: c.label }, ...ks.map((k) => ({ dot: on.includes(k) ? c.c : 'transparent', label: TYPES[k][0], key: 'layer:' + k, off: !on.includes(k), pressed: on.includes(k) }))] : []; }),
   { foot: on.length < Object.keys(TYPES).length ? '<button class="s2fr lnk" data-s2="all"><span class="s2t">Show every type</span></button>' : '<p class="hint s2note">Click a type to hide or show it.</p>' });
+  $('#s2 .sub2').classList.add('compact');
   s2on((k) => { let o = layersOn(); if (k === 'all') o = Object.keys(TYPES); else { const t = k.slice(6); o = o.includes(t) ? o.filter((x) => x !== t) : [...o, t]; } setLayers(o); rerender(); });
 }
 // Reports and Settings: the page's own headings, to jump to

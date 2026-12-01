@@ -58,7 +58,7 @@ function contentHeader(mode, m) {
       <a class="ib" href="#/calendar/${mode}/${ms[i - 1] || m}" aria-label="Previous month" ${i > 0 ? '' : 'aria-disabled="true" tabindex="-1"'}>${ico('left')}</a>
       <span class="mlab">${monthLabel(m)}</span>
       <a class="ib" href="#/calendar/${mode}/${ms[i + 1] || m}" aria-label="Next month" ${i < ms.length - 1 ? '' : 'aria-disabled="true" tabindex="-1"'}>${ico('right')}</a></div>`;
-  return vh('Calendar', right, tabsHtml([[`#/calendar/month/${m}`, 'Month', 'grid'], [`#/calendar/list/${m}`, 'List', 'list'], [`#/calendar/board/${m}`, 'Board', 'board']], `#/calendar/${mode}/${m}`))
+  return vh('Calendar', right)
     + `<div class="cbar"><div class="tkey" role="group" aria-label="Content types: click to show or hide">${typeKey()}</div>
       <div class="grow"></div>${themeOf(m) ? `<span class="theme">${esc(themeOf(m))}</span>` : ''}</div>`;
 }
@@ -85,7 +85,7 @@ function bindLayers(v) {
 const visible = (m) => S.items.filter((i) => layersOn().includes(ctype(i)) && (!m || ym(i.date) === m)).sort((a, b) => a.date.localeCompare(b.date) || a.ch.localeCompare(b.ch));
 
 VIEWS.calendar = (v, mode, m) => {
-  if (!['month', 'list', 'board'].includes(mode)) mode = innerWidth < 760 ? 'list' : 'month'; // a phone reads the month as a list
+  mode = innerWidth < 760 ? 'list' : 'month'; // a phone reads the month as a list; List and Board views live in Approvals
   if (!m || !monthsSpan().includes(m)) m = defaultMonth();
   v.innerHTML = contentHeader(mode, m) + '<div class="scroll" id="cbody"></div>';
   bindLayers(v);
@@ -95,8 +95,8 @@ VIEWS.content = VIEWS.calendar; // v1 links
 
 function chip(it) {
   const mark = { Approved: 'check', Scheduled: 'sched', Live: 'check' }[it.status];
-  return `<a class="cchip k-${it.ch} ${ST[it.status].cls}" href="#/item/${it.id}" draggable="true" data-id="${it.id}" title="${esc(TYPES[ctype(it)][0] + ' · ' + it.type + ' · ' + it.status + '\n' + it.what)}">
-    <i style="background:${CH[it.ch].c}"></i><span class="cn">${esc(cleanWhat(it))}</span>${mark ? `<span class="cmk">${ico(mark)}</span>` : ''}</a>`;
+  return `<a class="cchip k-${it.ch} ${ST[it.status].cls}" style="--c:${CH[TYPES[ctype(it)][1]].c}" href="#/item/${it.id}" draggable="true" data-id="${it.id}" title="${esc(TYPES[ctype(it)][0] + ' · ' + it.type + ' · ' + it.status + '\n' + it.what)}">
+    <span class="cn"><b class="cty">${TSHORT[ctype(it)]}:</b> ${esc(cleanWhat(it))}</span>${mark ? `<span class="cmk">${ico(mark)}</span>` : ''}</a>`;
 }
 function monthGrid(el, m) {
   const first = parse(m + '-01'), start = addDays(m + '-01', -first.getDay());
@@ -132,8 +132,7 @@ function listView(el, m) {
       <button class="stbtn" data-st="${it.id}" aria-label="Status: ${esc(it.status)}. Change">${stTag(it.status)}</button></span></div>`).join('')).join('');
   el.onclick = (e) => { const b = e.target.closest('[data-st]'); if (b) statusMenu(b, S.items.find((i) => i.id === b.dataset.st)); };
 }
-function boardView(el, m) {
-  const items = visible(m);
+function boardView(el, m, items = visible(m)) {
   el.innerHTML = `<div class="board">${STATUS.map((s) => {
     const mine = items.filter((i) => i.status === s);
     return `<section class="col" data-col="${s}" aria-label="${s}"><div class="ch">${stTag(s)}<span class="c">${mine.length}</span></div>

@@ -1,9 +1,5 @@
 // Reports, Team, Settings.
 
-function greeting() {
-  const h = new Date().getHours(), n = S.team.find((t) => t.id === ME())?.name.split(' ')[0];
-  return `${h < 12 ? 'Good morning' : h < 17 ? 'Good afternoon' : 'Good evening'}${n ? ', ' + esc(n) : ''}`;
-}
 
 // ---------- Reports: what is real today (the plan, approvals, the partner program, the TV), and what each connection will add
 VIEWS.reports = (v) => {
