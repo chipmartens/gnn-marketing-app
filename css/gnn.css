@@ -486,7 +486,7 @@ a.cchip .cty{color:color-mix(in srgb,var(--c) 85%,var(--text-1));font-weight:var
 .wkc:hover{background:color-mix(in srgb,var(--c) 17%,var(--surface))}
 .wkc.drag{opacity:.4}
 .wkt{color:color-mix(in srgb,var(--c) 85%,var(--text-1));font-size:var(--fs-mini);font-weight:var(--w-semibold);text-transform:uppercase;letter-spacing:.03em}
-.wkn{font-size:var(--fs-small);line-height:1.35}
+.wktt{font-size:var(--fs-small);line-height:1.35}
 .wkv{color:var(--text-3);font-size:var(--fs-mini)}
 .wkm{display:flex;flex-wrap:wrap;gap:4px;margin-top:2px}
 .wkcol .wkempty{padding:4px}
@@ -525,3 +525,10 @@ a.cchip .cty{color:color-mix(in srgb,var(--c) 85%,var(--text-1));font-weight:var
 .mlab2 span{color:var(--text-3);font-size:var(--fs-mini)}
 @media (max-width:760px){.mrow{grid-template-columns:1fr;gap:6px}.mpx summary{grid-template-columns:1fr auto 16px}.mpx summary .minibar{display:none}}
 .agent.home{background:none} /* the Company OS gradient only covered the centre strip here (Chip 2026-12-01) */
+/* This week cascades down by day (Chip 2026-12-01): one row per day, the date on the left, its cards wrapping to the right */
+.wkgrid{grid-template-columns:1fr;gap:6px}
+.wkcol{display:flex;flex-wrap:wrap;align-items:flex-start;gap:8px;min-height:0;padding:10px 12px}
+.wkh{width:150px;flex:none;padding:6px 0 0}
+.wkc{width:260px;margin:0}
+.wkcol .wkempty{padding:6px 0 0}
+@media (max-width:760px){.wkh{width:100%}.wkc{width:100%}}

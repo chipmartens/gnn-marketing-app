@@ -42,7 +42,7 @@ VIEWS.week = (v, start) => {
       <div class="wkgrid">${days.map((d) => { const mine = its.filter((i) => i.date === d); return `<section class="wkcol${d === today() ? ' now' : ''}" data-day="${d}" aria-label="${fmt(d, { weekday: 'long', month: 'long', day: 'numeric' })}">
         <div class="wkh"><b>${fmt(d, { weekday: 'short' })}</b><span>${fmt(d, { month: 'short', day: 'numeric' })}</span>${d === today() ? '<span class="st s-sched">Today</span>' : ''}</div>
         ${mine.map((it) => { const c = CH[TYPES[ctype(it)][1]].c; return `<a class="wkc" href="#/item/${it.id}" draggable="true" data-id="${it.id}" style="--c:${c}">
-          <span class="wkt">${TSHORT[ctype(it)]}</span><span class="wkn">${esc(cleanWhat(it))}</span>
+          <span class="wkt">${TSHORT[ctype(it)]}</span><span class="wktt">${esc(cleanWhat(it))}</span>
           ${it.vendor ? `<span class="wkv">${esc(vendLine(it))}</span>` : ''}
           <span class="wkm">${stTag(it.status)}${needsAnswer(it) && !it.answered ? '<span class="st s-review">Needs your answer</span>' : ''}</span></a>`; }).join('') || '<p class="wkempty">Nothing planned</p>'}</section>`; }).join('')}</div>
       <p class="hint pad">Drag a card to another day to move it, or open it to change the date, tweak it or approve it.</p></div>`;
