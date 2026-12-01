@@ -32,29 +32,20 @@ VIEWS.campaigns = (v) => {
       <span role="cell">${n ? `<span class="minibar" title="${d} of ${n} approved or later"><i style="width:${(d / n) * 100}%"></i></span><span class="pct">${d} of ${n}</span>` : '<span class="muted">Planned with its quarter</span>'}</span></a>`; }).join('')}
   </div><p class="hint pad">Sponsors come from the 2027 Master. Pieces show once that quarter's calendar is planned.</p></div>`;
 };
+// a campaign page tells the why first (Chip 2026-12-01): the brief, then one quiet line of facts, with the pieces folded away
 VIEWS.campaign = (v, s) => {
   const c = CAMPS().find((x) => slug(x.name) === s);
   if (!c) { v.innerHTML = vh('Campaigns') + empty('flag', 'No campaign by that name', 'Go back to the list.', '<a class="btn" href="#/campaigns">All campaigns</a>'); return; }
-  const I2 = c.items, n = (f) => I2.filter(f).length;
-  const byCh = Object.keys(CH).map((k) => [k, n((i) => i.ch === k)]).filter(([, x]) => x), mx = Math.max(1, ...byCh.map(([, x]) => x));
+  const I2 = c.items, d = I2.filter(doneSt).length, br = (window.SEED.briefs || {})[c.name] || {};
+  const part = (k, t) => br[k] && br[k] !== 'GAP' ? `<section class="bpart"><h3>${t}</h3>${Array.isArray(br[k]) ? `<ul>${br[k].map((l) => `<li>${esc(l)}</li>`).join('')}</ul>` : `<p>${esc(br[k])}</p>`}</section>` : '';
+  const brief = part('why', 'Why we run it') + part('unique', 'What makes it different') + part('who', 'Who it is for') + part('say', 'How to talk about it');
   const groups = Object.keys(TYPES).map((k) => [k, I2.filter((i) => ctype(i) === k)]).filter(([, a]) => a.length);
-  v.innerHTML = vh(`<a class="crumb" href="#/campaigns">Campaigns</a><span class="sep">›</span>${esc(c.name)}`) + `<div class="scroll"><div class="dash">
-    <div class="camph"><h1>${esc(c.name)}</h1><div class="sub"><span class="mchips">${c.months.map((m) => `<span class="mchip">${MONTHS[m]}</span>`).join('')}</span></div></div>
-    <div class="kpis rk dk"><div><b>${I2.length}</b><span>pieces</span></div><div><b>${n(doneSt)}</b><span>approved, scheduled or live</span></div>
-      <div><b>${n((i) => i.status === 'With Leane')}</b><span>waiting on the store</span></div><div><b>${n((i) => i.status === 'Changes asked')}</b><span>changes asked</span></div></div>
-    <div class="rgrid">
-      <section class="rcard"><h3>Sponsors</h3><p class="rs">From the 2027 Master. Only signed brands are booked.</p>
-        <div class="lg"><span><b>Featured Sponsor</b></span><span>${c.sponsor ? vlink(c.sponsor) : '<span class="muted">Open</span>'}</span></div>
-        <div class="lg"><span><b>Campaign Partners</b></span><span>${c.partners.length ? c.partners.map(vlink).join(', ') : '<span class="muted">Open</span>'}</span></div>
-        ${c.spots.length ? c.spots.map(({ s: p, m, n: nm }) => `<div class="lg"><span>${esc(p.name)}, ${MONTHS[m]}</span><span>${vlink(nm)}</span></div>`).join('') : '<p class="muted">No other spots booked in these months yet.</p>'}
-        <p class="hint"><a href="#/vendors/master">Open the 2027 Master</a> to book a spot.</p></section>
-      <section class="rcard"><h3>Campaign performance</h3><p class="rs">What the campaign is putting out, by channel.</p>
-        ${byCh.length ? byCh.map(([k, x]) => `<div class="rbar"><span>${CH[k].label}</span><i style="width:${(x / mx) * 100}%;background:${CH[k].c}"></i><b>${x}</b></div>`).join('') : '<p class="muted">Nothing planned yet.</p>'}
-        <div class="conn"><span class="st s-draft">Not connected</span><div><b>Reach, opens and sales</b><span>Show here once Instagram + Facebook, Marsello and Google are connected. No numbers until then.</span></div></div></section>
-    </div>
-    <div class="cpieces"><h2 class="h2">Every piece<span class="c2">${I2.length}</span></h2>
-      ${I2.length ? groups.map(([k, a]) => `<h3 class="h3">${TYPES[k][0]}<span class="c2">${a.length}</span></h3><div class="ctiles">${a.map(creativeTile).join('')}</div>`).join('')
-        : `<p class="muted">The pieces for ${esc(c.name)} are planned with that quarter's calendar. They show here, and in the Calendar, as soon as they are.</p>`}</div>
+  v.innerHTML = vh(`<a class="crumb" href="#/campaigns">Campaigns</a><span class="sep">›</span>${esc(c.name)}`) + `<div class="scroll"><div class="cbrief">
+    <h1>${esc(c.name)}</h1>
+    <p class="cfacts">${esc(c.when)} · Featured Sponsor: ${c.sponsor ? vlink(c.sponsor) : 'open'}${c.partners.length ? ` · Partners: ${c.partners.map(vlink).join(', ')}` : ''}${I2.length ? ` · ${d} of ${I2.length} pieces approved` : ''}</p>
+    ${brief ? `<div class="bgrid">${brief}</div>` : `<div class="note tnote">${ico('info')}<span>The story behind this campaign is written with that quarter's plan.</span></div>`}
+    ${I2.length ? `<details class="cmore"><summary>See every piece<span class="c2">${I2.length}</span></summary>
+      ${groups.map(([k, a]) => `<h3 class="h3">${TYPES[k][0]}<span class="c2">${a.length}</span></h3><div class="ctiles">${a.map(creativeTile).join('')}</div>`).join('')}</details>` : ''}
   </div></div>`;
 };
 
