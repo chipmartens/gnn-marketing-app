@@ -1,11 +1,8 @@
 /* mode40 colour layer (Chip 2026-12-01): colours only. Fonts, icons, spacing and layout stay as Company OS V2 sets them.
-   Light: mode40 teal accent, a faint cool tint. Dark: mode40's deep teal-ink (the dark deck system), teal hairlines, soft cyan.
+   Light: the original Company OS colours plus a teal accent. Dark: mode40's deep teal-ink (the dark deck system), teal hairlines, soft cyan.
    Brand values: cyan #00D4DE / #60D0DB, navy #001D25, teal-ink #071A24, muted teal #3A6B7A, pale cyan #C8E9ED.
    Button accents are darkened teals so white text keeps 4.5:1 (WCAG 1.4.3). */
-:root{
-  --canvas:#eef2f3; --panel:#fafcfc; --band:#f2f6f7;
-  --hover:rgba(0,29,37,.045); --active:rgba(0,170,180,.11);
-  --line:#d6dee1; --line-2:#e0e7e9; /* hairlines a step darker so lists and dividers read (Chip 2026-12-01: contrast too weak) */
+:root{ /* light: the original Company OS colours, with teal only where the accent shows (buttons, links, focus, send) (Chip 2026-12-01) */
   --accent:#007e87; --accent-hover:#00707a; --accent-t:#00737b;
 }
 @media (prefers-color-scheme: dark){ :root:not([data-theme="light"]){
