@@ -457,3 +457,13 @@ a.row{color:inherit}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
 @media (max-width:900px){.vtab{--vcols:minmax(160px,1fr) 100px 90px 70px}.vth>:nth-child(n+5),.vtr>:nth-child(n+5){display:none}}
 @media (max-width:560px){.vtab{--vcols:1fr auto}.vth>:nth-child(n+3),.vtr>:nth-child(n+3){display:none}.vth,.vtr{padding:0 16px}}
+
+/* ---------- Campaigns list: same columns pattern as Partners */
+.ctab{--vcols:minmax(220px,1.4fr) 130px minmax(120px,1fr) minmax(120px,1fr) 90px 170px}
+.ctab .vn .st{margin-left:4px;flex:none}
+.ctab .minibar{vertical-align:middle;margin-right:8px}
+.ctab .pct{font-variant-numeric:tabular-nums;color:var(--text-3);font-size:var(--fs-mini)}
+@media (max-width:900px){.ctab{--vcols:minmax(160px,1fr) 110px 120px}.ctab .vth>:nth-child(n+4),.ctab .vtr>:nth-child(n+4){display:none}}
+@media (max-width:560px){.ctab{--vcols:1fr auto}.ctab .vth>:nth-child(n+3),.ctab .vtr>:nth-child(n+3){display:none}}
+.ctab .vn b{white-space:normal;line-height:1.3}
+.ctab .vtr{padding-top:6px;padding-bottom:6px}

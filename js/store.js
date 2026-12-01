@@ -18,12 +18,19 @@ function CAMPS() {
 const doneSt = (i) => ['Approved', 'Scheduled', 'Live'].includes(i.status);
 const vlink = (n) => { const x = S.vendors.find((v) => v.name === n); return x ? `<a href="#/vendor/${slug(n)}">${esc(n)}</a>` : esc(n); };
 VIEWS.campaigns = (v) => {
-  const cs = CAMPS();
-  v.innerHTML = vh('Campaigns') + `<div class="scroll"><p class="lead2 pad">Eight campaigns in 2027. Each one ties its months, its sponsors and every piece together.</p>
-    ${cs.map((c) => { const d = c.items.filter(doneSt).length; return `<a class="row camprow" href="#/campaign/${slug(c.name)}"><span class="vav ghost">${ico('flag')}</span>
-      <span class="tn"><b>${esc(c.name)}</b><span>${esc(c.when)}</span></span>
-      <span class="meta"><span>${c.sponsor ? 'Featured: ' + esc(c.sponsor) : '<span class="muted">No Featured Sponsor yet</span>'}</span>
-        <span>${c.items.length ? `${c.items.length} pieces` : '<span class="muted">Pieces not planned yet</span>'}</span>${c.items.length ? `<span class="minibar" title="${d} of ${c.items.length} approved or later"><i style="width:${(d / c.items.length) * 100}%"></i></span>` : ''}</span></a>`; }).join('')}</div>`;
+  const cs = CAMPS(), now = today().slice(0, 7);
+  const mon = (c) => c.months.map((m) => MONTHS[m].slice(0, 3)).join(' and ');
+  const isNow = (c) => c.months.some((m) => `2027-${pad(m + 1)}` === now);
+  v.innerHTML = vh('Campaigns') + `<div class="scroll"><div class="vtab ctab" role="table" aria-label="Campaigns">
+    <div class="vth" role="row"><span role="columnheader">Campaign</span><span role="columnheader">Months</span><span role="columnheader">Featured Sponsor</span><span role="columnheader">Partners</span><span role="columnheader" class="r">Pieces</span><span role="columnheader">Approved</span></div>
+    ${cs.map((c) => { const d = c.items.filter(doneSt).length, n = c.items.length; return `<a class="vtr${n ? '' : ' ph'}" role="row" href="#/campaign/${slug(c.name)}">
+      <span class="vn" role="cell"><span class="vav ghost">${ico('flag')}</span><b>${esc(c.name)}</b>${isNow(c) ? '<span class="st s-sched">Now</span>' : ''}</span>
+      <span role="cell">${mon(c)}</span>
+      <span role="cell">${c.sponsor ? esc(c.sponsor) : '<span class="muted">Open</span>'}</span>
+      <span role="cell">${c.partners.length ? esc(c.partners.join(', ')) : '<span class="muted">Open</span>'}</span>
+      <span role="cell" class="r${n ? '' : ' muted'}">${n || 'Not planned'}</span>
+      <span role="cell">${n ? `<span class="minibar" title="${d} of ${n} approved or later"><i style="width:${(d / n) * 100}%"></i></span><span class="pct">${d} of ${n}</span>` : '<span class="muted">Planned with its quarter</span>'}</span></a>`; }).join('')}
+  </div><p class="hint pad">Sponsors come from the 2027 Master. Pieces show once that quarter's calendar is planned.</p></div>`;
 };
 VIEWS.campaign = (v, s) => {
   const c = CAMPS().find((x) => slug(x.name) === s);
