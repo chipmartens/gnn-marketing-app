@@ -85,15 +85,15 @@ const GN_FOLDERS = [
   ['01 Proposal', 'The proposal', ['01 Proposal']], ['02 Strategy', 'The marketing strategy', ['02 Strategy']],
   ['Q1 2027 content', 'Every Q1 post, email and blog post, grouped by type', ['04 Content', '2027 Q1 Content']],
   ['Partner program', 'The 2027 program for all vendors', ['03 Vendors', '2027', '_General']],
+  ['Good + Natural brand', 'Logos, photos and templates not tied to a vendor', ['05 Good + Natural brand']],
 ];
 VIEWS.drive = (v) => {
   const frow = (name, sub, url) => `<a class="row drow" href="${esc(url)}" target="_blank" rel="noopener"><span class="vav ghost">${ico('folder')}</span><span class="tn"><b>${esc(name)}</b><span>${esc(sub)}</span></span><span class="meta"><span>Open ${ico('ext')}</span></span></a>`;
   const vs = [...S.vendors].sort((a, b) => b.signed - a.signed || a.name.localeCompare(b.name));
   v.innerHTML = vh('Drive') + `<div class="scroll">
     <div class="note tnote">${ico('info')}<span>Folders open in SharePoint. Sign in with the email the folder was shared with. Files are view only.</span></div>
-    <div class="gh"><b>Good + Natural</b><span class="c">${GN_FOLDERS.length + 1}</span></div>
+    <div class="gh"><b>Good + Natural</b><span class="c">${GN_FOLDERS.length}</span></div>
     ${GN_FOLDERS.map(([n, s, p]) => frow(n, s, spUrl(...p))).join('')}
-    <div class="row drow off"><span class="vav ghost">${ico('folder')}</span><span class="tn"><b>Good + Natural brand</b><span>Logos, photos and templates not tied to a vendor</span></span><span class="meta"><span class="st s-draft">Not set up yet</span></span></div>
     <div class="gh"><b>By vendor</b><span class="c">${VENDOR_FOLDERS.length}</span><span class="muted ghn">A brand without a folder has nothing shared yet</span></div>
     ${vs.map((x) => driveFolder(x.name) ? frow(x.name, x.signed ? 'Signed for 2027' : 'Placeholder · proposal files', driveFolder(x.name))
       : `<div class="row drow off"><span class="vav">${initials(x.name)}</span><span class="tn"><b>${esc(x.name)}</b><span>${x.signed ? 'Signed for 2027' : 'Placeholder'}</span></span><span class="meta"><span class="muted">No folder yet</span></span></div>`).join('')}
