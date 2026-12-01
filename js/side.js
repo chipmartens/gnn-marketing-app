@@ -76,7 +76,7 @@ const SIDE = {
     s2on((id) => editPerson(id));
   },
 };
-SIDE.campaign = SIDE.campaigns; SIDE.vendor = (s) => SIDE.vendors(s); SIDE.master = () => SIDE.vendors('master'); // This week, Today and Home have no secondary sidebar: a focused view of one week (Chip 2026-12-01) SIDE.content = SIDE.calendar;
+// campaign and vendor pages are full width: no secondary sidebar (Chip 2026-12-01) SIDE.master = () => SIDE.vendors('master'); // This week, Today and Home have no secondary sidebar: a focused view of one week (Chip 2026-12-01) SIDE.content = SIDE.calendar;
 
 // Calendar: months to jump between, and the content-type key as the filter
 function calSide() { // the content types, to filter the month
