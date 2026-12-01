@@ -11,8 +11,8 @@ function spotsFor(name) {
   return out;
 }
 
-VIEWS.vendors = (v, tab = 'list') => {
-  if (tab === 'master') return master(v);
+VIEWS.vendors = (v, tab = 'list', sub) => {
+  if (tab === 'master') return sub === 'year' ? master(v) : masterMonth(v, sub);
   const rows = [...S.vendors].sort((a, b) => b.signed - a.signed || a.name.localeCompare(b.name));
   const signed = rows.filter((x) => x.signed), value = signed.reduce((n, x) => n + (x.price || 0), 0);
   v.innerHTML = vh('Vendors', '<button class="btn" id="addV">' + ico('plus') + 'Add vendor</button>', tabsHtml([['#/vendors', 'Partners', 'vend'], ['#/vendors/master', '2027 Master', 'grid']], '#/vendors'))
@@ -60,12 +60,15 @@ function master(v) {
       body += `<tr class="${r === 0 ? 'first' : ''}${r === s.rows - 1 ? ' last' : ''}">${r === 0 ? `<th rowspan="${s.rows}" class="sl"><b>${esc(s.name)}</b><span class="pr">${esc(s.price)}</span><span class="wh">${esc(s.what)}</span></th><td rowspan="${s.rows}" class="cap">${esc(s.cap)}</td>` : ''}${tds}${r === 0 ? `<td rowspan="${s.rows}" class="bk"><b>${booked(s.code)}</b><span>of ${s.capacity}</span></td>` : ''}</tr>`;
     }
   }
-  v.innerHTML = vh('Vendors', '<button class="btn" id="mcsv">' + ico('dl') + 'Export CSV</button>', tabsHtml([['#/vendors', 'Partners', 'vend'], ['#/vendors/master', '2027 Master', 'grid']], '#/vendors/master'))
-    + `<div class="scroll"><div class="mwrap"><p class="lead2">Every promotion spot in 2027, month by month. Signed brands only: open cells are for sale. Click a cell to book a brand or clear it.</p>
+  v.innerHTML = vh('Vendors', masterRight('year'), tabsHtml([['#/vendors', 'Partners', 'vend'], ['#/vendors/master', '2027 Master', 'grid']], '#/vendors/master'))
+    + `<div class="scroll"><div class="mwrap"><p class="lead2">The whole year on one sheet, as in the spreadsheet. Signed brands only: open cells are for sale. Click a cell to book a brand or clear it.</p>
       <table class="master">${head}<tbody>${body}</tbody></table>
       <p class="hint">Tiers 1 to 3 are one yearly price, so this sheet counts spots, not dollars. Good + Natural leads Close to Home, Back to School Basics and Made Here. Wrapped Here.</p></div></div>`;
-  v.querySelector('.master').onclick = (e) => {
-    const b = e.target.closest('.mcell'); if (!b) return;
+  v.querySelector('.master').onclick = (e) => { const b = e.target.closest('.mcell'); if (b) bookCell(b); };
+  $('#mcsv', v).onclick = exportMaster;
+}
+// book or clear one spot (shared by the month view and the year sheet)
+function bookCell(b) {
     const k = b.dataset.k, r = +b.dataset.r, cur = (S.master[k] || [])[r] || '';
     const names = ['Good + Natural', ...S.vendors.filter((x) => x.signed).map((x) => x.name)];
     const opts = [{ sep: 'Signed' }, ...names.map((n) => ({ label: n, on: n === cur }))];
@@ -76,15 +79,47 @@ function master(v) {
       save(); rerender();
       toast(o.clear ? 'Spot cleared' : `${o.label} booked`, () => { arr[r] = was; save(); rerender(); });
     });
-  };
-  $('#mcsv', v).onclick = () => {
+}
+function exportMaster() {
+    const sp = window.SEED.spots;
     const lines = [['Promotion', 'Price', ...MONTHS, 'Booked', 'Of']];
     for (const s of sp) lines.push([s.name, s.price, ...MONTHS.map((_, m) => (S.master[s.code + m] || []).filter(Boolean).join(' / ')), booked(s.code), s.capacity]);
     const csv = lines.map((l) => l.map((c) => `"${String(c).replace(/"/g, '""')}"`).join(',')).join('\n');
     const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv' })); a.download = 'Good + Natural 2027 promotion availability.csv'; a.click();
-  };
 }
-VIEWS.master = (v) => VIEWS.vendors(v, 'master');
+VIEWS.master = (v, sub) => VIEWS.vendors(v, 'master', sub);
+const masterRight = (on) => tabsHtml([['#/vendors/master', 'By month', 'cal'], ['#/vendors/master/year', 'Whole year', 'grid']], on === 'year' ? '#/vendors/master/year' : '#/vendors/master') + `<button class="btn" id="mcsv">${ico('dl')}Export CSV</button>`;
+
+// ---------- the Master, one month at a time: each promotion with its spots, booked or open
+// every spot that month m can sell, as [key, row]; a Featured Sponsor spans its campaign, Till Screens run a quarter, a Flash Sale needs a holiday
+function monthSlots(s, m) {
+  const rows = (k) => [...Array(s.rows).keys()].map((r) => [k, r]);
+  if (s.code === 'L') return [['L' + GROUPS_L.find((g) => g.includes(m))[0], 0]];
+  if (s.code === 'T') return rows('T' + (m - (m % 3)));
+  if (s.code === 'F') return window.SEED.holidays[m] ? [['F' + m, 0]] : [];
+  return rows(s.code + m);
+}
+const slotName = ([k, r]) => (S.master[k] || [])[r] || '';
+function monthBooked(m) { const all = window.SEED.spots.flatMap((s) => monthSlots(s, m)); return [all.filter(slotName).length, all.length]; }
+const defaultMasterMonth = () => { const t = parse(today()); return t.getFullYear() === 2027 ? t.getMonth() : 0; };
+function masterMonth(v, sub) {
+  let m = /^\d{1,2}$/.test(sub || '') ? +sub - 1 : -1;
+  if (!(m >= 0 && m < 12)) m = defaultMasterMonth();
+  const camp = window.SEED.campaigns[m], hol = window.SEED.holidays[m], [bk, all] = monthBooked(m);
+  const note = (s) => s.code === 'L' ? (() => { const g = GROUPS_L.find((x) => x.includes(m)); return g.length > 1 ? `One sponsor for the whole campaign: ${g.map((k) => MONTHS[k]).join(' and ')}` : 'One sponsor for the campaign'; })()
+    : s.code === 'T' ? `Booked by the quarter: ${QTR[Math.floor(m / 3)]}` : s.code === 'F' ? (hol ? `On ${hol}` : '') : '';
+  v.innerHTML = vh('Vendors', masterRight('month'), tabsHtml([['#/vendors', 'Partners', 'vend'], ['#/vendors/master', '2027 Master', 'grid']], '#/vendors/master'))
+    + `<div class="scroll"><div class="mmonth">
+      <div class="mmh"><div><h1>${MONTHS[m]} 2027</h1><p class="muted">${esc(camp)} · ${bk} of ${all} spots booked</p></div><div class="grow"></div>
+        <div class="mnav"><a class="ib" href="#/vendors/master/${m || 12}" aria-label="Previous month">${ico('left')}</a><a class="ib" href="#/vendors/master/${((m + 1) % 12) + 1}" aria-label="Next month">${ico('right')}</a></div></div>
+      ${window.SEED.spots.map((s) => { const sl = monthSlots(s, m), n = sl.filter(slotName).length; return `<section class="mpro">
+        <div class="mpl"><b>${esc(s.name)}</b><span class="pr">${esc(s.price)}</span><span class="wh">${esc(s.what)}</span>${note(s) ? `<span class="nt">${esc(note(s))}</span>` : ''}</div>
+        <div class="mpr"><span class="mpc">${sl.length ? `${n} of ${sl.length} booked` : ''}</span><div class="mps">${sl.length ? sl.map(([k, r]) => { const nm = slotName([k, r]); return `<button class="mslot mcell${nm ? ' has' : ''}" data-k="${k}" data-r="${r}" aria-label="${esc(s.name)}, ${MONTHS[m]}: ${nm ? esc(nm) + '. Change' : 'open. Book a brand'}">${nm ? esc(nm) : `${ico('plus')}Open`}</button>`; }).join('')
+          : '<span class="muted">No holiday this month, so no flash sale.</span>'}</div></div></section>`; }).join('')}
+      <p class="hint">Click Open to book a signed brand, or a booked spot to change or clear it. Only signed brands can be booked.</p></div></div>`;
+  v.querySelector('.mmonth').onclick = (e) => { const b = e.target.closest('.mcell'); if (b) bookCell(b); };
+  $('#mcsv', v).onclick = exportMaster;
+}
 
 // ---------- one vendor: the store's CRM record. Contacts, the plan, every piece of creative tied to it, statements, its Drive folder.
 const ROLES = ['Co-op rep', 'Billing', 'Marketing', 'Sales rep', 'Other'];

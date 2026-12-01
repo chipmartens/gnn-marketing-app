@@ -46,7 +46,13 @@ const SIDE = {
   campaigns(s) {
     side2('Campaigns', CAMPS().map((c) => ({ icon: 'flag', label: c.name, n: c.items.length ? plural(c.items.length, 'piece') : c.when.replace(' 2027', ''), href: `#/campaign/${slug(c.name)}`, on: slug(c.name) === s })));
   },
-  vendors(arg) {
+  vendors(arg, sub) {
+    if (arg === 'master') {
+      const cur = /^\d{1,2}$/.test(sub || '') ? +sub - 1 : defaultMasterMonth();
+      return side2('2027 Master', [{ icon: 'grid', label: 'Whole year sheet', href: '#/vendors/master/year', on: sub === 'year' }, { sep: 'Months' },
+        ...MONTHS.map((mn, i) => { const [b, a] = monthBooked(i); return { icon: 'cal', label: mn, n: `${b} of ${a}`, href: `#/vendors/master/${i + 1}`, on: sub !== 'year' && i === cur, title: window.SEED.campaigns[i] }; }),
+        { sep: 'Vendors' }, { icon: 'vend', label: 'All vendors', href: '#/vendors' }]);
+    }
     const on = location.hash.startsWith('#/vendor/') ? arg : '', rows = [...S.vendors].sort((a, b) => a.name.localeCompare(b.name));
     const row = (x) => ({ label: x.name, n: itemsFor(x.name).length || '', href: `#/vendor/${slug(x.name)}`, on: slug(x.name) === on, icon: x.signed ? 'check' : 'vend', title: x.signed ? 'Signed for 2027' : 'Placeholder until the brand signs' });
     side2('Vendors', [{ icon: 'grid', label: '2027 Master', href: '#/vendors/master', on: arg === 'master' }, { icon: 'vend', label: 'All vendors', href: '#/vendors', on: !arg },

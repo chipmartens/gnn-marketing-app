@@ -418,3 +418,25 @@ a.row{color:inherit}
   .wkn{display:none}
 }
 .setp section>h2:first-child{margin-top:8px}
+
+/* ---------- 2027 Master by month */
+.mmonth{max-width:960px;margin:0 auto;padding:24px 28px 64px}
+.mmh{display:flex;align-items:flex-start;gap:12px;margin-bottom:12px}
+.mmh h1{margin:0;font-size:var(--fs-t2);font-weight:var(--w-semibold)}
+.mmh p{margin:4px 0 0}
+.mpro{display:grid;grid-template-columns:minmax(220px,300px) 1fr;gap:20px;padding:16px 0;border-top:1px solid var(--line-2)}
+.mpl{display:flex;flex-direction:column;gap:2px}
+.mpl b{font-weight:var(--w-semibold)}
+.mpl .pr{color:#2F6B2F;font-size:var(--fs-small);font-weight:var(--w-medium)}
+.mpl .wh{color:var(--text-3);font-size:var(--fs-small);line-height:1.45}
+.mpl .nt{margin-top:4px;color:var(--text-2);font-size:var(--fs-mini)}
+.mpc{display:block;margin-bottom:6px;color:var(--text-3);font-size:var(--fs-mini)}
+.mps{display:flex;flex-wrap:wrap;gap:6px}
+.mslot{display:inline-flex;align-items:center;gap:4px;min-height:32px;padding:0 12px;border-radius:var(--r);font-size:var(--fs-small);border:1px dashed var(--line);color:var(--text-3);background:none}
+.mslot svg{width:12px;height:12px}
+.mslot:hover{border-color:var(--accent);color:var(--text-1)}
+.mslot.has{border:1px solid #b9d6bd;background:#e9f3ea;color:#1f4d24;font-weight:var(--w-medium)}
+:root[data-theme="dark"] .mslot.has{background:#21361f;border-color:#3b5a37;color:#cfe6c9}
+@media (max-width:760px){.mmonth{padding:16px}.mpro{grid-template-columns:1fr;gap:8px}}
+.mmonth .mslot.mcell{width:auto;height:auto;min-height:32px;display:inline-flex;text-align:left;padding:0 12px}
+.mmonth .mslot.mcell:not(.has){border:1px dashed var(--line);background:none}
