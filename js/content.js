@@ -165,7 +165,7 @@ VIEWS.item = (v, id) => {
       <h1>${esc(it.what)}</h1>
       <div class="sub">${tyLbl(it)}${stTag(it.status)}<span>${esc(it.type)}</span>${needsAnswer(it) && !it.answered ? '<span class="st s-review" title="Has a [blank] or (to confirm) the store fills in before it goes out">Needs your answer</span>' : ''}</div>
       ${it.status === 'Changes asked' ? `<div class="note warn">${ico('info')}<span><b>Changes asked.</b> ${esc([...it.log].reverse().find((l) => l.what.startsWith('Changes asked'))?.what.replace(/^Changes asked: /, '') || '')}</span></div>` : ''}
-      <div class="acts">${NEXT[it.status].filter(([st]) => !(meSide() === 'team' && it.status === 'With Leane')).map(([st, label, cls]) => `<button class="btn ${cls}" data-next="${st}">${label}</button>`).join('')}${meSide() === 'team' && it.status === 'With Leane' ? '<span class="hint">Waiting on the store to approve.</span>' : ''}
+      <div class="acts">${NEXT[it.status].filter(([st]) => !(meSide() === 'team' && it.status === 'With Leane') && !(meSide() !== 'team' && st === 'With Leane')).map(([st, label, cls]) => `<button class="btn ${cls}" data-next="${st}">${label}</button>`).join('')}${meSide() === 'team' && it.status === 'With Leane' ? '<span class="hint">Waiting on the store to approve.</span>' : ''}
         ${['Social', 'Blog', 'Email', 'Google'].includes(CH[it.ch].label) && it.status === 'Approved' ? `<span class="hint">Publishing to ${esc(it.publish)} is not connected yet. Scheduling marks it ready for the team to post.</span>` : ''}</div>
       ${needsAnswer(it) && !it.answered ? `<div class="note warn">${ico('info')}<span><b>Needs your answer:</b> ${esc(blanks(it).join('; '))}</span></div>
         <div class="cmt ansbox"><textarea id="ans" rows="2" aria-label="Your answer" placeholder="Your answer, e.g. 20% off, 11 a.m. to 3 p.m."></textarea><button class="btn pri" id="ansGo">Save the answer</button></div>` : ''}
@@ -238,7 +238,7 @@ function peekOn(el) {
 }
 function peek(id) {
   const it = S.items.find((i) => i.id === id); if (!it) return;
-  const acts = NEXT[it.status].filter(() => !(meSide() === 'team' && it.status === 'With Leane'));
+  const acts = NEXT[it.status].filter(([st]) => !(meSide() === 'team' && it.status === 'With Leane') && !(meSide() !== 'team' && st === 'With Leane'));
   const m = modal(`<div class="mh">${tyLbl(it)}<span class="muted pk-when">${fmt(it.date, { weekday: 'long', month: 'long', day: 'numeric' })}</span><div class="grow"></div><button class="ib" data-close aria-label="Close">${ico('x')}</button></div>
     <div class="mb pk">
       <h2 class="pk-t">${esc(cleanWhat(it))}</h2>

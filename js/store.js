@@ -32,21 +32,50 @@ VIEWS.campaigns = (v) => {
       <span role="cell">${n ? `<span class="minibar" title="${d} of ${n} approved or later"><i style="width:${(d / n) * 100}%"></i></span><span class="pct">${d} of ${n}</span>` : '<span class="muted">Planned with its quarter</span>'}</span></a>`; }).join('')}
   </div><p class="hint pad">Sponsors come from the 2027 Master. Pieces show once that quarter's calendar is planned.</p></div>`;
 };
-// a campaign page tells the why first (Chip 2026-12-01): the brief, then one quiet line of facts, with the pieces folded away
+// a campaign page should feel taken care of (Chip 2026-12-01): status line, the campaign across its weeks, the why,
+// what is done, what is next, the small asks, partners, results. Every number comes from the data; nothing is estimated except "about N minutes".
 VIEWS.campaign = (v, s) => {
   const c = CAMPS().find((x) => slug(x.name) === s);
   if (!c) { v.innerHTML = vh('Campaigns') + empty('flag', 'No campaign by that name', 'Go back to the list.', '<a class="btn" href="#/campaigns">All campaigns</a>'); return; }
-  const I2 = c.items, d = I2.filter(doneSt).length, br = (window.SEED.briefs || {})[c.name] || {};
-  const part = (k, t) => br[k] && br[k] !== 'GAP' ? `<section class="bpart"><h3>${t}</h3>${Array.isArray(br[k]) ? `<ul>${br[k].map((l) => `<li>${esc(l)}</li>`).join('')}</ul>` : `<p>${esc(br[k])}</p>`}</section>` : '';
+  const I2 = c.items, t = today(), out = I2.filter((i) => i.status === 'Live');
+  const next = I2.filter((i) => i.date >= t && i.status !== 'Live' && forVendor(i)); // what customers see next; hand-offs and shoot lists stay out of the headline
+  const asks = asksFor(I2).sort((x, y) => x.date.localeCompare(y.date));
+  const soon = next.filter((i) => i.date <= addDays(t, 7) && !doneSt(i)); // goes out within a week and is not approved yet: not "on track"
+  const late = I2.filter((i) => i.date < t && i.status !== 'Live'), wr = I2.filter((i) => i.status !== 'Changes asked').length; // moved past its date; written (a piece with changes asked is being reworked)
+  const br = (window.SEED.briefs || {})[c.name] || {};
+  const part = (k, h) => br[k] && br[k] !== 'GAP' ? `<section class="bpart"><h3>${h}</h3>${Array.isArray(br[k]) ? `<ul>${br[k].map((l) => `<li>${esc(l)}</li>`).join('')}</ul>` : `<p>${esc(br[k])}</p>`}</section>` : '';
   const brief = part('why', 'Why we run it') + part('unique', 'What makes it different') + part('who', 'Who it is for') + part('say', 'How to talk about it');
-  const groups = Object.keys(TYPES).map((k) => [k, I2.filter((i) => ctype(i) === k)]).filter(([, a]) => a.length);
+  const when = (i) => fmt(i.date, { weekday: 'short', month: 'short', day: 'numeric' });
+  const line = !I2.length ? `${esc(c.name)} runs ${esc(c.when)}. The team writes it ahead of that quarter, and nothing needs you yet.`
+    : `${late.length ? `${esc(c.name)}: ${late.length === 1 ? 'one piece has moved past its date' : late.length + ' pieces have moved past their dates'}, and the team is on it.` : soon.length ? `${esc(c.name)}: ${soon.length === 1 ? 'one piece goes' : soon.length + ' pieces go'} out in the next week, and the team is finishing ${soon.length === 1 ? 'it' : 'them'}.` : `${esc(c.name)} is on track.`} ${wr === I2.length ? `All ${I2.length} pieces are written.` : `${wr} of ${I2.length} pieces are written, and the team is reworking the rest.`}${next[0] ? ` Next out: ${esc(cleanWhat(next[0]))}, ${when(next[0])}.` : ''} ${askLine(asks.length)}`;
+  // the campaign across its weeks: one dot per piece
+  const weeks = []; if (I2.length) for (let w = monday(I2[0].date); w <= I2.at(-1).date; w = addDays(w, 7)) weeks.push(w);
+  const dcls = (i) => i.status === 'Live' ? 'd-out' : doneSt(i) ? 'd-ok' : 'd-wr', dword = (i) => i.status === 'Live' ? 'out' : doneSt(i) ? 'approved' : 'written';
+  const timeline = weeks.length ? `<section class="csec"><h2>The campaign, week by week</h2>
+    <div class="tlw" id="tlw">${weeks.map((w) => { const mine = I2.filter((i) => i.date >= w && i.date <= addDays(w, 6)); return `<div class="tlc${monday(t) === w ? ' now' : ''}"><span class="tll">${fmt(w)}</span><div class="tld">${mine.map((i) => `<a class="dt ${dcls(i)}" href="#/item/${i.id}" title="${esc(TSHORT[ctype(i)] + ': ' + cleanWhat(i) + ' · ' + when(i) + ' · ' + dword(i))}" aria-label="${esc(TSHORT[ctype(i)] + ', ' + when(i) + ', ' + dword(i) + ': ' + cleanWhat(i))}"></a>`).join('')}</div><span class="tln">${mine.length}<span class="sr"> piece${mine.length === 1 ? '' : 's'}</span></span></div>`; }).join('')}</div>
+    <p class="tlk"><span><i class="dt d-wr"></i>Written</span><span><i class="dt d-ok"></i>Approved</span><span><i class="dt d-out"></i>Out</span><span class="muted">Each dot is one piece. Click one to read it.</span></p></section>` : '';
+  const doneTiles = I2.length ? `<section class="csec"><h2>Written for you<span class="c2">${I2.length} pieces</span></h2>
+    <div class="ctiles">${I2.slice(0, 8).map(creativeTile).join('')}</div>
+    ${I2.length > 8 ? `<details class="cmore"><summary>See all ${I2.length} pieces</summary><div class="ctiles">${I2.slice(8).map(creativeTile).join('')}</div></details>` : ''}
+    <p class="hint">Each frame fills in with the finished graphic or photo as it is made.</p></section>` : '';
+  const coming = next.length ? `<section class="csec"><h2>Coming up</h2>${next.slice(0, 3).map((i) => `<a class="row crow" href="#/item/${i.id}"><span class="apd">${when(i)}</span>${tyLbl(i)}<span class="ttl">${esc(cleanWhat(i))}</span><span class="meta"><span class="muted">${whoHas(i)}</span></span></a>`).join('')}</section>` : '';
+  const needs = I2.length ? `<section class="csec"><h2>Needs you</h2>${asks.length ? asks.slice(0, 3).map((i) => `<a class="row crow" href="#/item/${i.id}"><span class="apd">${when(i)}</span><span class="ttl">${esc(i.status === 'With Leane' ? `Approve: ${cleanWhat(i)}${needsAnswer(i) && !i.answered ? ` (answer needed: ${blanks(i).join('; ')})` : ''}` : `Answer: ${blanks(i).join('; ')}`)}</span><span class="meta"><span class="muted">${mins(1)}</span></span></a>`).join('')
+    + (asks.length > 3 ? `<p class="hint">${asks.length - 3} more can wait. <a href="#/approvals">See them in Approvals</a></p>` : '') : `<div class="calm">${ico('check')}<span>Nothing needs you for this campaign right now.</span></div>`}</section>` : '';
+  const names = c.partners.filter((n, i, arr) => n && n !== 'Good + Natural' && n !== c.sponsor && arr.indexOf(n) === i);
+  const madeFor = (n) => { const k = I2.filter((i) => itemVendors(i).includes(n)).length; return k ? `${k} piece${k === 1 ? '' : 's'} written for them` : ''; };
+  const partners = `<section class="csec"><h2>Partners</h2>
+    <div class="lg"><span><b>Featured Sponsor</b></span><span>${c.sponsor ? `${vlink(c.sponsor)}${c.sponsor !== 'Good + Natural' && madeFor(c.sponsor) ? ` <span class="muted">· ${madeFor(c.sponsor)}</span>` : ''}` : '<span class="muted">Not booked yet</span>'}</span></div>
+    ${names.map((n) => `<div class="lg"><span>${vlink(n)}</span><span class="muted">${madeFor(n) || 'Campaign Partner'}</span></div>`).join('')}
+    ${c.partners.length ? '' : '<div class="lg"><span><b>Campaign Partners</b></span><span class="muted">Not booked yet</span></div>'}</section>`;
+  const results = I2.length ? `<section class="csec"><h2>Results</h2><div class="lg"><span>${out.length ? `${out.length} piece${out.length === 1 ? '' : 's'} out so far.` : `Nothing has gone out yet.${next[0] ? ` The next piece goes out ${when(next[0])}.` : ''}`}</span></div>
+    <p class="hint">Reach, opens and sales show here once Instagram + Facebook, Marsello and Google are connected.</p></section>` : '';
   v.innerHTML = vh(`<a class="crumb" href="#/campaigns">Campaigns</a><span class="sep">›</span>${esc(c.name)}`) + `<div class="scroll"><div class="cbrief">
-    <h1>${esc(c.name)}</h1>
-    <p class="cfacts">${esc(c.when)} · Featured Sponsor: ${c.sponsor ? vlink(c.sponsor) : 'open'}${c.partners.length ? ` · Partners: ${c.partners.map(vlink).join(', ')}` : ''}${I2.length ? ` · ${d} of ${I2.length} pieces approved` : ''}</p>
-    ${brief ? `<div class="bgrid">${brief}</div>` : `<div class="note tnote">${ico('info')}<span>The story behind this campaign is written with that quarter's plan.</span></div>`}
-    ${I2.length ? `<details class="cmore"><summary>See every piece<span class="c2">${I2.length}</span></summary>
-      ${groups.map(([k, a]) => `<h3 class="h3">${TYPES[k][0]}<span class="c2">${a.length}</span></h3><div class="ctiles">${a.map(creativeTile).join('')}</div>`).join('')}</details>` : ''}
+    <h1>${esc(c.name)}</h1><p class="cfacts">${esc(c.when)}</p>
+    ${statusLine(line)}${timeline}${needs}
+    ${brief ? `<section class="csec"><h2>The story</h2><div class="bgrid">${brief}</div></section>` : `<div class="note tnote">${ico('info')}<span>The team writes the story for this campaign ahead of that quarter.</span></div>`}
+    ${doneTiles}${coming}${partners}${results}
   </div></div>`;
+  if ($('#tlw', v)) peekOn($('#tlw', v));
 };
 
 // ---------- Content: every piece, by content type (the type list is the secondary sidebar); a row opens the piece's own page
@@ -55,7 +84,7 @@ VIEWS.content = (v, k) => {
   const its = S.items.filter((i) => !k || ctype(i) === k).sort((a, b) => a.date.localeCompare(b.date));
   const months = [...new Set(its.map((i) => ym(i.date)))];
   const marsello = k === 'email' || k === 'blog' ? `<div class="conn mconn pad2"><span class="st s-draft">Not connected</span><div><b>Marsello</b><span>${k === 'email' ? 'Emails are built and sent' : 'Blog posts are published to the store site'} in Marsello. This app holds the plan and the copy. Results (${k === 'email' ? 'opens, clicks and sales' : 'views'}) show here once Marsello is connected.</span></div></div>` : '';
-  v.innerHTML = vh(k ? `<a class="crumb" href="#/content">Content</a><span class="sep">›</span>${TYPES[k][0]}` : 'Content') + `<div class="scroll" id="ctl">${marsello}
+  v.innerHTML = vh(k ? `<a class="crumb" href="#/content">Content</a><span class="sep">›</span>${TYPES[k][0]}` : 'Content') + `<div class="scroll" id="ctl">${its.length ? `<div class="slw">${statusLine(`${k ? TYPES[k][0] + ': ' : ''}${its.filter((i) => i.status !== 'Changes asked').length} ${k ? '' : 'pieces '}written through ${monthLabel(months.at(-1))}. ${askLine(asksFor(its).length)}${(() => { const nx = its.find((i) => i.date >= today() && i.status !== 'Live' && forVendor(i)); return nx ? ` Next out: ${fmt(nx.date, { weekday: 'short', month: 'short', day: 'numeric' })}.` : ''; })()}`)}</div>` : ''}${marsello}
     ${months.map((m) => { const mi = its.filter((i) => ym(i.date) === m); return `<div class="gh"><b>${monthLabel(m)}</b><span class="c">${mi.length}</span>${themeOf(m) ? `<span class="muted ghn">${esc(themeOf(m))}</span>` : ''}</div>` +
       mi.map((it) => `<div class="row crow aprow"><span class="apd">${fmt(it.date, { weekday: 'short', month: 'short', day: 'numeric' })}</span>${k ? '' : tyLbl(it)}<a class="ttl" href="#/item/${it.id}" title="${esc(it.what)}">${esc(cleanWhat(it))}</a>
         <span class="meta">${it.vendor ? `<span class="vn">${esc(vendLine(it))}</span>` : ''}<button class="stbtn" data-st="${it.id}" aria-label="Status: ${esc(it.status)}. Change">${needsAnswer(it) && !it.answered && it.status !== 'Live' ? '<span class="st s-review">Needs your answer</span>' : stTag(it.status)}</button></span></div>`).join(''); }).join('') || empty('list', 'Nothing of this type yet', 'Pick another type on the left.')}

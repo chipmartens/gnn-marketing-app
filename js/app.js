@@ -292,6 +292,13 @@ function boot() {
 const itemVendors = (it) => it.vendor.split(/,\s*/).map((n) => n.replace(' (brand to pick)', '').trim()).filter(Boolean);
 // a piece's vendor line: unsigned brands are marked as placeholders everywhere they show
 const vendLine = (it) => it.vendor.split(/,\s*/).map((n) => { const x = S.vendors.find((v) => v.name === n.replace(' (brand to pick)', '')); return x && !x.signed && !/brand to pick/.test(n) ? n + ' (placeholder)' : n; }).join(', ');
+// "taken care of" pattern (Chip 2026-12-01): one plain status line on top, done first, small sized asks, no alarm words
+const statusLine = (html) => `<p class="sline">${ico('check')}<span>${html}</span></p>`;
+const asksFor = (its) => its.filter((i) => i.status !== 'Live' && (i.status === 'With Leane' || (needsAnswer(i) && !i.answered)));
+const mins = (n) => `about ${n} minute${n === 1 ? '' : 's'}`; // ponytail: one minute per ask, a rough size, always worded "about"
+// sized, never a tally that reads like debt: past three it is "a few small things"
+const askLine = (n) => !n ? 'Nothing needs you.' : n === 1 ? `One thing needs you, ${mins(1)}.` : n <= 3 ? `${n} small things need you, ${mins(n)}.` : `A few small things need you, ${mins(n)} in all.`;
+const whoHas = (it) => it.status === 'With Leane' ? 'Ready for your yes' : it.status === 'Scheduled' ? 'Scheduled' : it.status === 'Approved' ? 'Approved, the team schedules it' : 'The team has this';
 const vendorBySlug = (s) => S.vendors.find((v) => slug(v.name) === s);
 const itemsFor = (name) => S.items.filter((it) => itemVendors(it).includes(name));
 function setStatus(it, st, note) {
