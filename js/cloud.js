@@ -1,6 +1,6 @@
 // Shared saving (Chip 2026-12-07). Signed in = everyone sees the same app. Basecamp is the source of truth:
-// the Mac reads the team's to-dos every 15 minutes; the app shows their status and dates and sends every
-// approval, change request, date move and comment to the to-do. Not signed in = browser-only, as before.
+// the Mac posts the store's decisions to the team's to-dos and brings back their status, dates and copy edits
+// every 15 minutes. Not signed in = browser-only, as before.
 // Sign-in is a private link: <app>/#/join/<key>. The key stays in this browser.
 //
 // Merging: we remember the last shared copy we saw (the base). A newer shared copy is merged INTO the
@@ -12,14 +12,14 @@ const ls = { get: (k) => { try { return localStorage.getItem(k); } catch (_) { r
 let ckey = ls.get(CKEY) || '';
 let cver = +ls.get('gnn-ver') || 0, cdirty = !!ls.get('gnn-dirty'), cbusy = false, cfail = '', ctimer = null, cAt = null, cwho = '';
 let cbase = (() => { try { return JSON.parse(ls.get('gnn-base')); } catch (_) { return null; } })();
-window.BCS = (() => { try { return JSON.parse(ls.get('gnn-bcs')) || {}; } catch (_) { return {}; } })(); // the team's Basecamp to-dos by piece id: { url, status, due, done, who, comments }
+window.BCS = (() => { try { return JSON.parse(ls.get('gnn-bcs')) || {}; } catch (_) { return {}; } })(); window.BCSAT = ls.get('gnn-bcsat') || ''; // the team's Basecamp to-dos by piece id: { url, status, due, done, who, comments }
 
 async function capi(method, path, body) {
   const r = await fetch(API + path, { method, headers: { authorization: 'Bearer ' + ckey, 'content-type': 'application/json' }, body: body ? JSON.stringify(body) : undefined });
   if (r.status === 401) { signOut('That sign-in link no longer works. Ask the team for a new one.'); throw new Error('signin'); }
   return { status: r.status, data: await r.json().catch(() => ({})) };
 }
-function signOut(msg) { ckey = ''; ls.del(CKEY); ls.del('gnn-bcs'); window.BCS = {}; syncLine(); if (msg) toast(msg); }
+function signOut(msg) { ckey = ''; ls.del(CKEY); ls.del('gnn-bcs'); ls.del('gnn-bcsat'); window.BCS = {}; syncLine(); if (msg) toast(msg); }
 
 // ids end up in links and data attributes: the shared copy is refused unless every one is plain
 const SAFE = /^[A-Za-z0-9_-]{1,40}$/;
@@ -91,7 +91,7 @@ async function pull() {
   try {
     const [st, bc] = await Promise.all([capi('GET', '/state'), capi('GET', '/basecamp')]);
     let bcNew = false;
-    if (bc.status === 200 && bc.data.body && bc.data.body.items && typeof bc.data.body.items === 'object') { const t = JSON.stringify(bc.data.body.items); bcNew = t !== ls.get('gnn-bcs'); window.BCS = bc.data.body.items; ls.set('gnn-bcs', t); }
+    if (bc.status === 200 && bc.data.body && bc.data.body.items && typeof bc.data.body.items === 'object') { const t = JSON.stringify(bc.data.body.items); bcNew = t !== ls.get('gnn-bcs'); window.BCS = bc.data.body.items; window.BCSAT = String(bc.data.body.at || ''); ls.set('gnn-bcs', t); ls.set('gnn-bcsat', window.BCSAT); }
     if (st.status !== 200 || cbusy || cdirty) return; // a save started meanwhile: its answer is newer
     const moved = bcOverlay(S); bcOverlay(cbase); bcOverlay(st.data.body); // Basecamp's status and dates, on every copy we compare
     if (st.data.ver === 0) { keepMine(); S = fresh(); cver = 0; cbase = null; ls.set(KEY, JSON.stringify(S)); route(); return push(); } // first sign-in anywhere: the shared copy starts from the plan
@@ -112,47 +112,98 @@ syncLine = function () {
   const txt = cfail === 'big' ? 'Not shared: too big to save for everyone. Remove a large photo.'
     : cfail ? 'Not shared yet: no connection. Your changes are safe here and go up when it is back.'
     : cdirty || cbusy ? 'Saving for everyone…' : `Shared${t ? ' · saved ' + t : ''}${cwho && cwho !== 'sync' ? ' by ' + cwho : ''}`;
-  $('#sync').innerHTML = `<a href="#/settings" data-tip="Everyone signed in sees the same app. Status and dates come from Basecamp every 15 minutes.">${esc(txt)}</a>`;
+  $('#sync').innerHTML = `<a href="#/settings" data-tip="Everyone signed in sees the same app. Status, dates and the team&#39;s edits come from Basecamp every 15 minutes.">${esc(txt)}</a>`;
 };
-// ---------- Basecamp is the source of truth (Chip 2026-12-07): status and date come from the team's to-do,
-// and approving, asking for changes, moving a date or commenting happens there. The app links to it.
+// ---------- Basecamp is the source of truth (Chip 2026-12-07); the store approves in the app (Chip, option 2).
+// The store: approve, ask for changes and comment here; the Mac posts each to the piece's Basecamp to-do
+// within 15 minutes. The team: everything opens the to-do. Dates are the to-do's due date, for everyone.
+// Chip is not in the loop: the store approves the copy, then the store and the Koop team do the graphic.
 const bcUrl = (id) => { const u = window.BCS[id]?.url || ''; return /^https:\/\/app\.basecamp\.com\/\d+\/buckets\/\d+\/todos\/\d+$/.test(u) ? u : ''; };
+const isTeam = () => meSide() === 'team';
 function bcOverlay(d) { // the to-do's status and due date win over what the app last saved
   let n = 0;
+  const at = Date.parse(window.BCSAT || '') || 0;
   for (const it of d?.items || []) {
     const b = window.BCS[it.id]; if (!b || !bcUrl(it.id)) continue;
-    if (STATUS.includes(b.status) && it.status !== b.status && !(b.status === 'Approved' && ['Scheduled', 'Live'].includes(it.status))) { it.status = b.status; n++; }
+    const waiting = (it.log || []).some((l) => Date.parse(l.at) > at); // a decision made since the Mac last looked: keep it until Basecamp has it
+    if (!waiting && STATUS.includes(b.status) && it.status !== b.status && !(b.status === 'Approved' && ['Scheduled', 'Live'].includes(it.status))) { it.status = b.status; n++; }
     if (/^\d{4}-\d{2}-\d{2}$/.test(b.due || '') && it.date !== b.due) { it.date = b.due; n++; }
   }
   return n;
 }
-const bcOpen = (it) => { const u = bcUrl(it.id); if (!u) return false; open(u, '_blank', 'noopener'); toast('This happens in Basecamp. Tick the to-do to approve, comment to ask for changes. No new tab? Use the Basecamp link on the piece.'); return true; };
+const bcOpen = (it) => { const u = bcUrl(it.id); if (!u) return false; open(u, '_blank', 'noopener'); toast('This happens in Basecamp. No new tab? Use the Basecamp link on the piece.'); return true; };
 const bcBtn = (id, label) => `<a class="btn pri" href="${esc(bcUrl(id))}" target="_blank" rel="noopener" aria-label="${label} (opens in a new tab)">${label}</a>`;
-const wrapBc = (fn, pick) => function (...a) { const it = pick(a); if (it && bcOpen(it)) return; return fn.apply(this, a); };
-changeStatus = wrapBc(changeStatus, (a) => a[0]);
-moveItem = wrapBc(moveItem, (a) => a[0]);
-askChanges = wrapBc(askChanges, (a) => a[0]);
-statusMenu = wrapBc(statusMenu, (a) => a[1]);
+const teamToBc = (fn, pick) => function (...a) { const it = pick(a); if (it && isTeam() && bcOpen(it)) return; return fn.apply(this, a); };
+changeStatus = teamToBc(changeStatus, (a) => a[0]);
+const statusTeam = changeStatus; // the store only approves or asks for changes on a linked piece (board drags included)
+changeStatus = function (it, st, ...r) {
+  if (it && !isTeam() && bcUrl(it.id) && !['Approved', 'Changes asked'].includes(st)) { toast('The team moves pieces along. You can approve the copy or ask for changes.'); rerender(); return; }
+  return statusTeam.call(this, it, st, ...r);
+};
+askChanges = teamToBc(askChanges, (a) => a[0]);
+const moveLocal = moveItem;
+moveItem = function (it, date) {
+  if (!it || !bcUrl(it.id)) return moveLocal(it, date);
+  if (isTeam()) return bcOpen(it);
+  toast('The team sets the dates. Leave a comment on the piece to ask for a different day.'); rerender();
+};
+const menuLocal = statusMenu;
+statusMenu = function (btn, it) {
+  if (!it || !bcUrl(it.id)) return menuLocal(btn, it);
+  if (isTeam()) return bcOpen(it);
+  menu(btn, [{ label: 'Approve the copy', on: it.status === 'Approved' }, { label: 'Ask for changes', on: it.status === 'Changes asked' }], (o) => (o.label === 'Ask for changes' ? askChanges(it) : changeStatus(it, 'Approved')));
+};
+
+// an edited copy from Basecamp, as plain formatted text: no links, no attributes, nothing that runs
+const BC_TAGS = new Set(['P', 'BR', 'STRONG', 'B', 'EM', 'I', 'UL', 'OL', 'LI', 'BLOCKQUOTE', 'H1', 'H2', 'H3', 'DIV']);
+function bcCopyHtml(src) {
+  const doc = new DOMParser().parseFromString(String(src), 'text/html');
+  const walk = (n) => [...n.childNodes].map((c) => c.nodeType === 3 ? esc(c.textContent) : c.nodeType === 1 && BC_TAGS.has(c.tagName) ? `<${c.tagName.toLowerCase()}>${c.tagName === 'BR' ? '' : walk(c) + `</${c.tagName.toLowerCase()}>`}` : c.nodeType === 1 ? walk(c) : '').join('');
+  let h = walk(doc.body).replace(/<br><\/br>/g, '<br>');
+  h = h.replace(/<h1>Specs from the team<\/h1>[\s\S]*$/, '').replace(/<p>\s*GNN-ID:\s*p\d+\s*<\/p>/g, ''); // the team's own notes stay in Basecamp
+  return h;
+}
+// the store's buttons on a linked piece: approve the copy or ask for changes, nothing else (the team schedules)
+function storeActs(box, attr) {
+  for (const b of $$(`[${attr}]`, box || document.createElement('i'))) {
+    const st = b.getAttribute(attr);
+    if (st === 'Approved') b.textContent = 'Approve the copy'; else if (st !== 'Changes asked') b.remove();
+  }
+}
 const itemView = VIEWS.item;
 VIEWS.item = (v, id) => {
   itemView(v, id);
-  const u = bcUrl(id); if (!u) return;
-  const acts = $('.acts', v); if (acts) acts.innerHTML = bcBtn(id, 'Approve in Basecamp') + '<span class="hint">Tick the to-do to approve. Comment on it to ask for changes.</span>';
+  const u = bcUrl(id), b = window.BCS[id]; if (!u) return;
   const d = $('#pdate', v);
-  if (d) { d.disabled = true; d.title = "The date is the to-do's due date in Basecamp."; d.closest('.prop')?.insertAdjacentHTML('afterend', `<div class="prop"><span class="k">Basecamp</span><a href="${esc(u)}" target="_blank" rel="noopener">Open the to-do</a></div>`); }
-  const ed = $('#edCopy', v); if (ed) ed.outerHTML = `<a class="btn sm" href="${esc(u)}" target="_blank" rel="noopener">Change it in Basecamp</a>`;
-  const c = $('.acty .cmt', v); if (c) c.innerHTML = `<a class="btn" href="${esc(u)}" target="_blank" rel="noopener">Comment in Basecamp</a>`;
+  if (d) { d.disabled = true; d.title = isTeam() ? "The date is the to-do's due date in Basecamp." : 'The team sets the dates. Leave a comment to ask for a different day.'; }
+  const ed = $('#edCopy', v);
+  if (isTeam()) {
+    const acts = $('.acts', v); if (acts) acts.innerHTML = bcBtn(id, 'Open in Basecamp') + '<span class="hint">The store approves the copy here in the app. Their decisions arrive on the to-do as comments.</span>';
+    d?.closest('.prop')?.insertAdjacentHTML('afterend', `<div class="prop"><span class="k">Basecamp</span><a href="${esc(u)}" target="_blank" rel="noopener">Open the to-do</a></div>`);
+    if (ed) ed.outerHTML = `<a class="btn sm" href="${esc(u)}" target="_blank" rel="noopener">Change it in Basecamp</a>`;
+    const c = $('.acty .cmt', v); if (c) c.innerHTML = `<a class="btn" href="${esc(u)}" target="_blank" rel="noopener">Comment in Basecamp</a>`;
+  } else {
+    if (ed) ed.remove(); // the store asks for changes; the team edits the copy in Basecamp
+    storeActs($('.acts', v), 'data-next');
+    const acts = $('.acts', v); if (acts && $('[data-next]', acts)) acts.insertAdjacentHTML('beforeend', '<span class="hint">The team gets your decision within 15 minutes.</span>');
+  }
+  if (b && typeof b.copy === 'string') copyDocs().then(() => { // after the app's own copy has drawn
+    const el = $('#copy', v); if (!el || !el.isConnected) return;
+    el.innerHTML = '<p class="hint">Updated by the team. This is the copy as it stands now.</p>' + bcCopyHtml(b.copy);
+  });
 };
 const peekBc = peek;
 peek = function (id) {
   peekBc(id);
   if (!bcUrl(id)) return;
   const f = $('.modal-wrap .mfoot2'); if (!f) return;
-  $$('[data-pk]', f).forEach((b) => b.remove());
-  f.insertAdjacentHTML('afterbegin', bcBtn(id, 'Approve in Basecamp'));
+  if (!isTeam()) return storeActs(f, 'data-pk');
+  $$('[data-pk]', f).forEach((x) => x.remove());
+  f.insertAdjacentHTML('afterbegin', bcBtn(id, 'Open in Basecamp'));
 };
-// list rows (Approvals, Content, the store timeline) get a Basecamp link beside the piece
+// list rows (Approvals, Content, the store timeline) get a Basecamp link, on the team's side only
 new MutationObserver(() => {
+  if (!isTeam()) return;
   for (const a of $$('.aprow a.ttl[href^="#/item/"]:not([data-bc])')) {
     const u = bcUrl(a.getAttribute('href').split('/').pop()); if (!u) continue;
     a.dataset.bc = '1'; a.closest('.aprow').querySelector('.meta')?.insertAdjacentHTML('afterbegin', `<a class="bcl" href="${esc(u)}" target="_blank" rel="noopener" title="Open the to-do in Basecamp">Basecamp</a>`);
