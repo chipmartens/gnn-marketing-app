@@ -10,7 +10,7 @@ VIEWS.reports = (v) => {
   for (const it of I2) { let sent = null; for (const l of it.log) { if (l.what === 'Moved to With Leane') sent = l.at; else if (sent && /^(Moved to Approved|Changes asked)/.test(l.what)) { turn.push((new Date(l.at) - new Date(sent)) / 864e5); sent = null; } } }
   const avg = turn.length ? (turn.reduce((a, b) => a + b, 0) / turn.length) : null;
   const maxCh = Math.max(...months.map((m) => I2.filter((i) => ym(i.date) === m).length));
-  const sp = window.SEED.spots, value = S.vendors.filter((x) => x.signed).reduce((n, x) => n + (x.price || 0), 0);
+  const sp = window.SEED.spots, nSigned = S.vendors.filter((x) => x.signed).length;
   const from30 = addDays(today(), -29), tvRows = S.tv.slides.map((s) => [s, total(shown(s.id, from30))]).filter(([, n]) => n).sort((a, b) => b[1] - a[1]).slice(0, 8);
   const tvMax = Math.max(1, ...tvRows.map(([, n]) => n));
   const bar = (label, n, max, color, tail) => `<div class="rbar"><span title="${esc(label)}">${esc(label)}</span><i style="width:${max && n ? Math.max(2, (n / max) * 100) : 0}%${color ? ';background:' + color : ''}"></i><b>${tail ?? n}</b></div>`;
@@ -25,7 +25,7 @@ VIEWS.reports = (v) => {
       <section class="rcard"><h3>Where the plan stands</h3><p class="rs">Every Q1 piece by status.</p>${byStatus.map(([s, n]) => bar(s, n, I2.length)).join('')}</section>
       <section class="rcard"><h3>What goes out, by channel</h3><p class="rs">All Q1 pieces, including the December website hand-off.</p>${Object.entries(CH).map(([k, c]) => bar(c.label, I2.filter((i) => i.ch === k).length, Math.max(...Object.keys(CH).map((x) => I2.filter((i) => i.ch === x).length)), c.c)).join('')}</section>
       <section class="rcard"><h3>Pieces per month</h3><p class="rs">Planned, by the month they go out.</p>${months.map((m) => bar(monthLabel(m), I2.filter((i) => ym(i.date) === m).length, maxCh)).join('')}</section>
-      <section class="rcard"><h3>2027 partner program</h3><p class="rs">${money(value)} signed${S.vendors.some((x) => x.signed && !x.price) ? ', plus amounts to confirm' : ''}. Spots booked on the Master, of what the year can hold.</p>${sp.map((s) => bar(s.name, booked(s.code), s.capacity, null, `${booked(s.code)} of ${s.capacity}`)).join('')}</section>
+      <section class="rcard"><h3>2027 partner program</h3><p class="rs">${nSigned} brand${nSigned === 1 ? '' : 's'} signed. Spots booked on the Master, of what the year can hold.</p>${sp.map((s) => bar(s.name, booked(s.code), s.capacity, null, `${booked(s.code)} of ${s.capacity}`)).join('')}</section>
       <section class="rcard"><h3>In-store TV, last 30 days</h3><p class="rs">Times each ad was shown${S.samplePlays ? '. <b>Sample numbers</b>, switched on in Settings.' : ', from the TV player.'}</p>${tvRows.length ? tvRows.map(([s, n]) => bar(s.title || s.sponsor_name, n, tvMax, null, n.toLocaleString())).join('') : '<p class="muted">No showings in the last 30 days.</p>'}</section>
       <section class="rcard"><h3>By campaign</h3><p class="rs">Pieces approved, scheduled or live, of each campaign's planned pieces.</p>${CAMPS().filter((c) => c.items.length).map((c) => bar(c.name, c.items.filter(doneSt).length, c.items.length, null, `${c.items.filter(doneSt).length} of ${c.items.length}`)).join('')}
         <p class="hint">Campaigns later in 2027 show here once their pieces are planned. <a href="#/campaigns">All campaigns</a></p></section>

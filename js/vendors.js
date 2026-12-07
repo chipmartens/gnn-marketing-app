@@ -18,12 +18,12 @@ VIEWS.vendors = (v, tab = 'list', sub) => {
   if (tab === 'master') return masterGrid(v); // the old full sheet is gone: the grid is the one view (Chip 2026-12-01)
   const yr = curYear(sub);
   const rows = S.vendors.filter((x) => x.years.includes(yr)).sort((a, b) => b.signed - a.signed || a.name.localeCompare(b.name));
-  const signed = rows.filter((x) => x.signed), value = signed.reduce((n, x) => n + (x.price || 0), 0);
+  const signed = rows.filter((x) => x.signed);
   v.innerHTML = vh(`Vendors <select class="sel yrsel" id="yr" aria-label="Program year">${vYears().map((y) => `<option ${y === yr ? 'selected' : ''}>${y}</option>`).join('')}</select>`, '<button class="btn" id="addV">' + ico('plus') + 'Add vendor</button>', tabsHtml([[`#/vendors/list/${yr}`, 'Partners', 'vend'], ['#/vendors/master', `${yr} Master`, 'grid']], `#/vendors/list/${yr}`))
-    + `<div class="kpis"><div><b>${signed.length}</b><span>signed for ${yr}</span></div><div><b>${money(value)}</b><span>signed partner plans${S.vendors.some((x) => x.signed && !x.price) ? ', plus amounts to confirm' : ''}</span></div>
+    + `<div class="kpis"><div><b>${signed.length}</b><span>signed for ${yr}</span></div>
        <div><b>${rows.length - signed.length}</b><span>in the plan, not signed yet</span></div></div>
     <div class="scroll"><div class="slw">${statusLine((() => { if (!signed.length) return `No brand is signed for ${yr} yet. Nothing needs you.`; const on = yr === '2027' ? signed.filter((x) => spotsFor(x.name).length).length : 0, /* the Master in the app is 2027's */ n = signed.filter((x) => !billTo(x)).length; return `${signed.length} brand${signed.length === 1 ? ' is' : 's are'} signed for ${yr}${on === signed.length ? ', with spots booked on the ' + yr + ' Master' : on ? `, ${on} with spots booked on the ${yr} Master so far` : ''}. ${n ? `${n === 1 ? 'One brand needs' : n + ' brands need'} a contact for statements, ${mins(n)}.` : 'Nothing needs you.'}`; })())}</div><div class="vtab" role="table" aria-label="Vendors">
-      <div class="vth" role="row"><span role="columnheader">Vendor</span><span role="columnheader">Status</span><span role="columnheader" class="r">${yr} plan</span><span role="columnheader" class="r">Q1 pieces</span><span role="columnheader" class="r">Master spots</span><span role="columnheader">Statement goes to</span><span role="columnheader">Drive</span></div>
+      <div class="vth" role="row"><span role="columnheader">Vendor</span><span role="columnheader">Status</span><span role="columnheader" class="r">Q1 pieces</span><span role="columnheader" class="r">Master spots</span><span role="columnheader">Statement goes to</span><span role="columnheader">Drive</span></div>
       <div class="gh"><b>Signed</b><span class="c">${signed.length}</span></div>${signed.map(vrow).join('')}
       <div class="gh"><b>Placeholders</b><span class="c">${rows.length - signed.length}</span><span class="muted ghn">In the plan, not signed yet</span></div>${rows.filter((x) => !x.signed).map(vrow).join('')}</div></div>`;
   $('#yr', v).onchange = (e) => go(`#/vendors/list/${e.target.value}`);
@@ -43,7 +43,6 @@ function vrow(x) {
   return `<a class="vtr${x.signed ? '' : ' ph'}" role="row" href="#/vendor/${slug(x.name)}">
     <span class="vn" role="cell"><span class="vav">${initials(x.name)}</span><b>${esc(x.name)}</b></span>
     <span role="cell">${x.signed ? `<span class="st s-ok">Tier ${esc(x.tier)}</span>` : '<span class="st s-draft">Placeholder</span>'}</span>
-    <span role="cell" class="r">${x.price ? money(x.price) : `<span class="muted">${x.signed ? 'To confirm' : 'Not signed'}</span>`}</span>
     <span role="cell" class="r${q1 ? '' : ' muted'}">${q1}</span>
     <span role="cell" class="r${sp ? '' : ' muted'}">${sp}</span>
     <span role="cell">${to ? esc(to.name || to.email) : x.signed ? '<span class="warnt">Add a contact</span>' : '<span class="muted">None yet</span>'}</span>
@@ -52,8 +51,8 @@ function vrow(x) {
 
 function exportMaster() {
     const sp = window.SEED.spots;
-    const lines = [['Promotion', 'Price', ...MONTHS, 'Booked', 'Of']];
-    for (const s of sp) lines.push([s.name, s.price, ...MONTHS.map((_, m) => (S.master[s.code + m] || []).filter(Boolean).join(' / ')), booked(s.code), s.capacity]);
+    const lines = [['Promotion', ...MONTHS, 'Booked', 'Of']];
+    for (const s of sp) lines.push([s.name, ...MONTHS.map((_, m) => (S.master[s.code + m] || []).filter(Boolean).join(' / ')), booked(s.code), s.capacity]);
     const csv = lines.map((l) => l.map((c) => `"${String(c).replace(/"/g, '""')}"`).join(',')).join('\n');
     const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv' })); a.download = 'Good + Natural 2027 promotion availability.csv'; a.click();
 }
@@ -87,7 +86,7 @@ function masterGrid(v) {
       if (s.code === 'F') { n = 1; if (!H[m]) { tds += `<td class="gq${q(m)}"><span class="gc gx" title="No holiday this month">None</span></td>`; continue; } label = H[m]; }
       tds += cell(s, m, span, k, n, label); tot += n; bk += (S.master[k] || []).slice(0, n).filter(Boolean).length;
     }
-    return `<tr><th class="gl"><b>${esc(s.name)}</b><span>${esc(s.price)}</span></th>${tds}<td class="gt"><b>${bk}</b> of ${tot}</td></tr>`;
+    return `<tr><th class="gl"><b>${esc(s.name)}</b><span>${esc(s.cap)}</span></th>${tds}<td class="gt"><b>${bk}</b> of ${tot}</td></tr>`;
   };
   v.innerHTML = vh('Vendors', masterRight('grid'), tabsHtml([['#/vendors', 'Partners', 'vend'], ['#/vendors/master', '2027 Master', 'grid']], '#/vendors/master'))
     + `<div class="scroll"><div class="gwrap"><div class="mmh"><div><h1>2027 Master</h1><p class="muted">What is open to sell, month by month. Click a cell to book a signed brand or clear one.</p></div><div class="grow"></div>
@@ -133,24 +132,23 @@ VIEWS.vendor = (v, s) => {
   const folder = driveFolder(x.name), counts = Object.keys(TYPES).map((k) => [k, its.filter((i) => ctype(i) === k).length]).filter(([, n]) => n);
   v.innerHTML = `${vh(`<a class="crumb" href="#/vendors">Vendors</a><span class="sep">›</span>${esc(x.name)}`)}
     <div class="split itemsplit open"><div class="detail"><div class="doc">
-      <h1>${esc(x.name)}</h1><div class="sub">${tierTag(x)}${x.price ? `<span>${money(x.price)} for 2027</span>` : ''}${folder ? `<a class="btn sm" href="${esc(folder)}" target="_blank" rel="noopener">${ico('folder')}Drive folder</a>` : ''}</div>
+      <h1>${esc(x.name)}</h1><div class="sub">${tierTag(x)}${folder ? `<a class="btn sm" href="${esc(folder)}" target="_blank" rel="noopener">${ico('folder')}Drive folder</a>` : ''}</div>
       <h2 class="h2">Creative for ${esc(x.name)}<span class="c2">${its.length + ads.length}</span></h2>
       ${counts.length || ads.length ? `<div class="tcount">${counts.map(([k, n]) => `<span>${n} × ${esc(TYPES[k][0])}</span>`).join('')}${ads.length ? `<span>${ads.length} × TV slide</span>` : ''}</div>` : ''}
       ${its.length ? `<div class="ctiles">${its.map(creativeTile).join('')}</div>` : '<p class="muted">Nothing in the calendar for this brand yet.</p>'}
       ${ads.length ? `<h3 class="h3">On the in-store TV</h3><div class="ctiles">${ads.map((sl) => `<a class="ctile" href="#/tv"><span class="cth tvth2" data-slide="${esc(sl.id)}"></span><span class="ctm"><span class="ctd">${esc(runs(sl))}</span><span class="st ${tvStatus(sl)[1]}">${tvStatus(sl)[0]}</span></span><span class="ctt">${esc(sl.title || sl.sponsor_name || 'Slide')}</span></a>`).join('')}</div><p class="hint">TV slides are samples until the TV goes live.</p>` : ''}
       <h2 class="h2">2027 spots on the Master</h2>
-      ${sp.length ? sp.map(({ sp: p, m }) => `<div class="lg"><span><b>${esc(p.name)}</b> · ${p.code === 'T' ? QTR[m / 3] : p.code === 'L' ? GROUPS_L.find((g) => g[0] === m).map((k) => MONTHS[k]).join(' and ') : MONTHS[m]}</span><span class="muted">${esc(p.price)}</span></div>`).join('') : `<p class="muted">No spots booked yet. ${x.signed ? 'Book them on the <a href="#/vendors/master">2027 Master</a> once the planning session sets the months.' : 'Spots are booked once the brand signs.'}</p>`}
+      ${sp.length ? sp.map(({ sp: p, m }) => `<div class="lg"><span><b>${esc(p.name)}</b> · ${p.code === 'T' ? QTR[m / 3] : p.code === 'L' ? GROUPS_L.find((g) => g[0] === m).map((k) => MONTHS[k]).join(' and ') : MONTHS[m]}</span></div>`).join('') : `<p class="muted">No spots booked yet. ${x.signed ? 'Book them on the <a href="#/vendors/master">2027 Master</a> once the planning session sets the months.' : 'Spots are booked once the brand signs.'}</p>`}
       <section class="bill rcard"><h3>Monthly statement</h3>
-        <p class="rs">One PDF with everything that ran for ${esc(x.name)} that month: every post, email, blog, sign and TV showing, plus what is billed.</p>
+        <p class="rs">One PDF with everything that ran for ${esc(x.name)} that month: every post, email, blog, sign and TV showing. Amounts are not kept here: add what is billed in your email.</p>
         <div class="billrow"><select class="sel" id="bm" aria-label="Month">${months.map((m) => `<option value="${m}" ${m === nextM ? 'selected' : ''}>${monthLabel(m)}</option>`).join('')}</select>
           <button class="btn pri" id="bgo">${ico('pdf')}Build the statement</button></div>
-        ${x.signed ? '' : '<p class="hint">Not signed yet, so the statement is marked as a draft and carries no amounts.</p>'}
+        ${x.signed ? '' : '<p class="hint">Not signed yet, so the statement is marked as a draft.</p>'}
         ${sent.length ? `<div class="sent">${sent.slice().reverse().map((t) => `<div class="lg"><span>${monthLabel(t.month)} statement ${esc(t.how)}</span><span class="muted">${t.by ? esc(t.by) + ' · ' : ''}${fmtY(iso(new Date(t.at)))}</span></div>`).join('')}</div>` : ''}
       </section>
     </div></div>
     <aside class="props"><h4>Plan</h4>
       <div class="prop"><span class="k">Status</span>${tierTag(x)}</div>
-      <div class="prop"><span class="k">2027 plan</span><span>${x.price ? money(x.price) : x.signed ? 'Amount to confirm' : 'None yet'}</span></div>
       <label class="prop"><span class="k">Billing</span><input data-f="billing" value="${esc(x.billing || '')}" placeholder="e.g. once a quarter"></label>
       <div class="prop"><span class="k">Drive</span>${folder ? `<a href="${esc(folder)}" target="_blank" rel="noopener">Open folder</a>` : '<span class="muted">No folder yet</span>'}</div>
       <h4 class="h4b">Contacts</h4>
@@ -183,14 +181,7 @@ VIEWS.vendor = (v, s) => {
 
 // ---------- the statement (store brand: forest, cream, lime; Source Serif 4 + Karla), printed to PDF by the browser
 const QSTART = { '01': 'Q1', '04': 'Q2', '07': 'Q3', '10': 'Q4' };
-function billLines(x, m) {
-  if (!x.signed) return null;
-  const mm = m.slice(5), q = QSTART[mm];
-  if (x.billing === '$6,000 a quarter') return q
-    ? [[`Tier ${x.tier} partner plan, ${q} instalment (${QTR[+mm / 3 | 0]} ${m.slice(0, 4)})`, 6000]]
-    : [[`Tier ${x.tier} partner plan: billed once a quarter. Nothing billed this month.`, 0]];
-  return [[`Tier ${x.tier} partner plan${x.price ? ', ' + money(x.price) + ' for 2027' : ''}. Amount and billing schedule to confirm.`, null]];
-}
+function billLines() { return null; } // amounts are not kept in this app: the store adds what is billed in its own email
 const ROUGH = /\[|\(to confirm|time to confirm|\(held this month/i; // planning notes never reach a vendor
 function excerpt(C, it) {
   const src = it.copy ?? C[it.doc]; if (!src || it.ch !== 'social' || itemVendors(it).length > 1) return ''; // one post per social section; whole-month docs and shared pieces get none
@@ -254,7 +245,7 @@ async function statement(x, m) {
       <a class="btn" id="smail">${ico('mail')}Email it</a><button class="btn pri" id="spdf">${ico('pdf')}Save as PDF</button></div>`, { wide: true });
   const sub = `Good + Natural: ${monthLabel(m)} partner statement`;
   const to = billTo(x);
-  const body = `Hi ${to?.name ? to.name.split(' ')[0] : 'there'},\n\nAttached is ${x.name}'s statement for ${monthLabel(m)} at Good + Natural: everything that ran for you this month${lines ? ' and what is billed' : ''}.\n\nThank you,\n${meName() ? meName().split(' ')[0] + '\n' : ''}Good + Natural`;
+  const body = `Hi ${to?.name ? to.name.split(' ')[0] : 'there'},\n\nAttached is ${x.name}'s statement for ${monthLabel(m)} at Good + Natural: everything that ran for you this month.\n\nThank you,\n${meName() ? meName().split(' ')[0] + '\n' : ''}Good + Natural`;
   const mail = $('#smail', md2.el);
   mail.href = mailHref(to?.email, `?subject=${encodeURIComponent(sub)}&body=${encodeURIComponent(body)}`);
   mail.onclick = () => { if (!to) toast(`Add a contact with an email for ${x.name} to fill in the To line.`); S.statements.push({ vendor: x.name, month: m, at: new Date().toISOString(), how: 'email draft opened', by: meName() }); save(); };

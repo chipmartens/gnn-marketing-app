@@ -671,3 +671,6 @@ a.dt{width:24px;height:24px;border:6px solid transparent;background-clip:padding
 .tld{gap:0}
 .dt.d-out{background-color:var(--green-t);box-shadow:none;border-radius:3px}
 a.dt:hover,a.dt:focus-visible{outline:2px solid var(--accent);outline-offset:-4px}
+/* no vendor amounts on the page (Chip 2026-12-07): the partners table has one column fewer */
+.vtab:not(.ctab){--vcols:minmax(200px,1.6fr) 110px 80px 96px minmax(140px,1fr) 56px}
+.wkhero{display:none}

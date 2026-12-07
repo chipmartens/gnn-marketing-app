@@ -27,6 +27,7 @@ function todayCards() {
 VIEWS.today = (v) => VIEWS.week(v); // v2 links: This week replaced Today
 
 // ---------- This week: Monday to Sunday, every piece by day; drag a row to another day to move it
+const hello = () => { const h = new Date().getHours(), n = meName().split(' ')[0]; return `${h < 12 ? 'Good morning' : h < 17 ? 'Good afternoon' : 'Good evening'}${n ? ', ' + esc(n) : ''}`; };
 const monday = (s) => { const d = parse(s); return addDays(s, -((d.getDay() + 6) % 7)); };
 VIEWS.week = (v, start) => {
   start = /^\d{4}-\d{2}-\d{2}$/.test(start || '') ? monday(start) : monday(today());
@@ -38,7 +39,7 @@ VIEWS.week = (v, start) => {
       <a class="ib" href="#/week/${addDays(start, -7)}" aria-label="Previous week">${ico('left')}</a>
       <span class="mlab">${fmt(start)} to ${fmt(end)}</span>
       <a class="ib" href="#/week/${addDays(start, 7)}" aria-label="Next week">${ico('right')}</a></div>${isNow ? '' : '<a class="btn sm" href="#/week">This week</a>'}`)
-    + `<div class="scroll" id="wk"><div class="slw">${statusLine(its.length ? `${start < monday(today()) ? (its.length === 1 ? 'One piece went' : its.length + ' pieces went') : (its.length === 1 ? 'One piece goes' : its.length + ' pieces go')} out ${isNow ? 'this week' : 'that week'}${its.every((i) => i.status !== 'Changes asked') ? ', all written' : ''}. ${askLine(asksFor(its).length)}` : `${start < monday(today()) ? 'Nothing went out that week' : `Nothing goes out ${isNow ? 'this week' : 'that week'}`}.${nextUp ? ` The next piece goes out ${fmt(nextUp, { weekday: 'long', month: 'long', day: 'numeric' })}. <a href="#/week/${monday(nextUp)}">Jump to that week</a>` : ''}`)}</div>
+    + `<div class="scroll" id="wk">${isNow ? `<div class="wkhero"><span class="eyebrow">${fmt(today(), { weekday: 'long', month: 'long', day: 'numeric' })}</span><h1>${hello()}</h1></div>` : ''}<div class="slw">${statusLine(its.length ? `${start < monday(today()) ? (its.length === 1 ? 'One piece went' : its.length + ' pieces went') : (its.length === 1 ? 'One piece goes' : its.length + ' pieces go')} out ${isNow ? 'this week' : 'that week'}${its.every((i) => i.status !== 'Changes asked') ? ', all written' : ''}. ${askLine(asksFor(its).length)}` : `${start < monday(today()) ? 'Nothing went out that week' : `Nothing goes out ${isNow ? 'this week' : 'that week'}`}.${nextUp ? ` The next piece goes out ${fmt(nextUp, { weekday: 'long', month: 'long', day: 'numeric' })}. <a href="#/week/${monday(nextUp)}">Jump to that week</a>` : ''}`)}</div>
       <div class="wkgrid">${days.map((d) => { const mine = its.filter((i) => i.date === d); return `<section class="wkcol${d === today() ? ' now' : ''}" data-day="${d}" aria-label="${fmt(d, { weekday: 'long', month: 'long', day: 'numeric' })}">
         <div class="wkh"><b>${fmt(d, { weekday: 'short' })}</b><span>${fmt(d, { month: 'short', day: 'numeric' })}</span>${d === today() ? '<span class="st s-sched">Today</span>' : ''}</div>
         ${mine.map((it) => { const c = CH[TYPES[ctype(it)][1]].c; return `<a class="wkc" title="${esc(it.what)}" href="#/item/${it.id}" draggable="true" data-id="${it.id}" style="--c:${c}">
@@ -71,7 +72,7 @@ async function helperAnswer(q) {
   }
   if (x) {
     const its = itemsFor(x.name).sort((a, b) => a.date.localeCompare(b.date)), up = its.filter((i) => i.date >= today()).slice(0, 4), sp = spotsFor(x.name);
-    return `<b>${esc(x.name)}</b>: ${x.signed ? `signed${x.tier ? ', Tier ' + esc(x.tier) : ''}${x.price ? ', ' + money(x.price) + ' for 2027' : ', amount to confirm'}` : 'a placeholder, not signed yet'}. ${its.length} piece${its.length === 1 ? '' : 's'} in the Q1 calendar, ${sp.length} spot${sp.length === 1 ? '' : 's'} on the 2027 Master.`
+    return `<b>${esc(x.name)}</b>: ${x.signed ? `signed${x.tier ? ', Tier ' + esc(x.tier) : ''}` : 'a placeholder, not signed yet'}. ${its.length} piece${its.length === 1 ? '' : 's'} in the Q1 calendar, ${sp.length} spot${sp.length === 1 ? '' : 's'} on the 2027 Master.`
       + (sp.length ? `<ul>${sp.slice(0, 6).map(({ sp: p, m }) => `<li>${esc(p.name)}, ${MONTHS[m]}</li>`).join('')}</ul>` : '')
       + (up.length ? `Coming up:<ul>${up.map((i) => li(`#/item/${i.id}`, cleanWhat(i), fmt(i.date))).join('')}</ul>` : '') + `<a href="#/vendor/${slug(x.name)}">Open ${esc(x.name)}</a>`;
   }
