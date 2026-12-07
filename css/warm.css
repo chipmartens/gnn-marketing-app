@@ -1,0 +1,34 @@
+/* "Store look" example (Chip 2026-12-02): styling moves from the internal home apps (mode40 Home, HyLife, Cadorath), in the store's colours.
+   Behind a switch (html[data-look="warm"]) so the current look stays one click away. Light theme only for the example; dark keeps the mode40 dark theme.
+   Moves: brand-tinted neutrals on a cream canvas, white panels, a light-weight greeting title with a date eyebrow, brand colour as a tint
+   (selected nav, today), solid forest for the primary action, rounded tinted row hovers. No gradients, no shadows, no left-edge stripes. */
+:root[data-look="warm"][data-theme="light"]{
+  --canvas:#f1f1e6; --panel:#fdfdf9; --surface:#ffffff; --band:#f4f5ec;
+  --hover:rgba(39,49,22,.055); --active:rgba(39,49,22,.11);
+  --line:#dfe2d3; --line-2:#e8eadf;
+  --text-1:#1e2414; --text-2:#3a4230; --text-3:#5d6552; --text-4:#687060;
+  --accent:#273116; --accent-hover:#1b230f; --accent-t:#3d4d22;
+}
+@media (prefers-color-scheme: light){ :root[data-look="warm"]:not([data-theme="dark"]){
+  --canvas:#f1f1e6; --panel:#fdfdf9; --surface:#ffffff; --band:#f4f5ec;
+  --hover:rgba(39,49,22,.055); --active:rgba(39,49,22,.11);
+  --line:#dfe2d3; --line-2:#e8eadf;
+  --text-1:#1e2414; --text-2:#3a4230; --text-3:#5d6552; --text-4:#687060;
+  --accent:#273116; --accent-hover:#1b230f; --accent-t:#3d4d22;
+}}
+.wkhero{display:none}
+[data-look="warm"] .wkhero{display:block;max-width:1120px;margin:0 auto;padding:28px 16px 4px}
+[data-look="warm"] .wkhero .eyebrow{display:block;margin-bottom:6px;color:var(--text-3);font-size:var(--fs-micro);font-weight:var(--w-medium);letter-spacing:.08em;text-transform:uppercase}
+[data-look="warm"] .wkhero h1{margin:0;font-size:28px;font-weight:300;line-height:1.15;letter-spacing:-.01em;color:var(--text-1);text-wrap:balance}
+[data-look="warm"] .nv.on{font-weight:var(--w-medium)}
+[data-look="warm"] .nv.on svg{color:var(--accent-t)}
+[data-look="warm"] .sline{background:color-mix(in srgb,#BBBF62 20%,#fff);box-shadow:inset 0 0 0 1px color-mix(in srgb,#BBBF62 45%,#fff)}
+[data-look="warm"] .sline svg{color:var(--accent)}
+[data-look="warm"] .wkgrid{background:var(--surface);border:1px solid var(--line);border-radius:var(--r-xl);padding:6px 14px;margin-top:14px}
+[data-look="warm"] .wkcol.now{background:color-mix(in srgb,#BBBF62 14%,transparent);border-radius:var(--r-lg)}
+[data-look="warm"] .wkh .st.s-sched{background:#BBBF62;color:#273116}
+[data-look="warm"] .wkc{border-radius:var(--r-lg)}
+[data-look="warm"] .ws-av.gnn-av{background:#273116;color:#F5F5E8}
+.lookbtn{height:24px;padding:0 8px;border-radius:var(--r);color:var(--text-3);font-size:var(--fs-mini);font-weight:var(--w-medium);box-shadow:inset 0 0 0 1px var(--line)}
+.lookbtn:hover{color:var(--text-1);background:var(--hover)}
+@media (max-width:760px){[data-look="warm"] .wkhero{padding:20px 12px 0}[data-look="warm"] .wkhero h1{font-size:24px}}
