@@ -75,6 +75,7 @@ async function push() {
       const { status, data } = await capi('PUT', '/state', { ver: cver, body: JSON.parse(sent) });
       if (status === 200) { setBase(JSON.parse(sent), data); cfail = ''; if (!cdirty) ls.del('gnn-dirty'); break; }
       if (status === 409) { const g = await capi('GET', '/state'); if (g.status === 200) bcOverlay(g.data.body); if (g.status !== 200 || !take(g.data)) { cdirty = true; cfail = 'net'; break; } continue; } // merge theirs, then save ours on top
+      if (status === 400 || status === 403) { cdirty = false; ls.del('gnn-dirty'); cfail = ''; toast('The shared copy refused this change. It stays in this browser only; export a copy for the team.'); break; }
       cdirty = true; cfail = status === 413 ? 'big' : 'net';
       if (status === 413) toast(data.message || 'Too big to share. Remove a large photo.');
       break;
@@ -91,10 +92,10 @@ async function pull() {
     const [st, bc] = await Promise.all([capi('GET', '/state'), capi('GET', '/basecamp')]);
     let bcNew = false;
     if (bc.status === 200 && bc.data.body && bc.data.body.items && typeof bc.data.body.items === 'object') { const t = JSON.stringify(bc.data.body.items); bcNew = t !== ls.get('gnn-bcs'); window.BCS = bc.data.body.items; ls.set('gnn-bcs', t); }
-    if (st.status !== 200) return;
+    if (st.status !== 200 || cbusy || cdirty) return; // a save started meanwhile: its answer is newer
     const moved = bcOverlay(S); bcOverlay(cbase); bcOverlay(st.data.body); // Basecamp's status and dates, on every copy we compare
     if (st.data.ver === 0) { keepMine(); S = fresh(); cver = 0; cbase = null; ls.set(KEY, JSON.stringify(S)); route(); return push(); } // first sign-in anywhere: the shared copy starts from the plan
-    if (st.data.ver !== cver) take(st.data);
+    if (st.data.ver > cver) take(st.data);
     else if (moved || bcNew) { ls.set(KEY, JSON.stringify(S)); if (safeToRender()) route(); }
     cfail = '';
   } catch (e) { if (e.message !== 'signin') cfail = 'net'; }
@@ -120,7 +121,7 @@ function bcOverlay(d) { // the to-do's status and due date win over what the app
   let n = 0;
   for (const it of d?.items || []) {
     const b = window.BCS[it.id]; if (!b || !bcUrl(it.id)) continue;
-    if (STATUS.includes(b.status) && it.status !== b.status && !(b.status === 'Approved' && it.status === 'Scheduled')) { it.status = b.status; n++; }
+    if (STATUS.includes(b.status) && it.status !== b.status && !(b.status === 'Approved' && ['Scheduled', 'Live'].includes(it.status))) { it.status = b.status; n++; }
     if (/^\d{4}-\d{2}-\d{2}$/.test(b.due || '') && it.date !== b.due) { it.date = b.due; n++; }
   }
   return n;
