@@ -262,9 +262,8 @@ function route() {
 const go = (h) => { if (location.hash === h) route(); else location.hash = h; };
 const rerender = () => route();
 
-const lookLabel = () => { const b = $('#lookbtn'); if (b) b.textContent = document.documentElement.dataset.look === 'warm' ? 'Look: store' : 'Look: current'; };
 function boot() {
-  load(); syncLine(); lookLabel();
+  load(); syncLine();
   setTimeout(() => { if (!ME()) whoAmI(); }, 0);
   addEventListener('hashchange', route);
   addEventListener('storage', (e) => { // another tab, or the TV player logging plays: pick up its changes
@@ -274,7 +273,6 @@ function boot() {
   document.addEventListener('click', (e) => {
     const a = e.target.closest('[data-act]'); if (!a) return;
     if (a.dataset.act === 'sidebar') $('#app').classList.toggle('noside');
-    if (a.dataset.act === 'look') { const w = document.documentElement.dataset.look === 'warm'; if (w) delete document.documentElement.dataset.look; else document.documentElement.dataset.look = 'warm'; try { w ? localStorage.removeItem('gnn-look') : localStorage.setItem('gnn-look', 'warm'); } catch (_) {} lookLabel(); }
     if (a.dataset.act === 'back') history.back();
     if (a.dataset.act === 'fwd') history.forward();
   });
